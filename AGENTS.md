@@ -1,23 +1,12 @@
 # Herald - Multi-Agent Operations Engine: Agent Project Guide (`AGENTS.md`)
 
-## 1. Project Architecture Overview
-Herald is an autonomous Multi-Agent Operations Engine combining an executive command center, automated client acquisition factory, live template demo engines, and native Model Context Protocol (MCP v2.0.0) agent coordination.
-
-- **Backend (`backend/`)**:
-  - Python 3.12+ / FastAPI / SQLAlchemy ORM / SQLite (`personal_os.db`) or PostgreSQL.
-  - Layered architecture: `app/api/` (routers), `app/controllers/` (business logic), `app/services/` (pipeline, RAG, AI, messaging), `app/autopilot/` (waterfall discovery, verification, and recording).
-  - MCP Server: `backend/mcp_server.py` exposing 11 native tools with single-flight DB lock (`runs` table).
-- **Frontend (`frontend/`)**:
-  - Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS, Lucide icons.
-  - Single-viewport fixed shell (`h-full w-full overflow-hidden`), high-density Obsidian Flight Deck theme.
-  - Real-time Server-Sent Events (SSE) telemetry, Command Palette (`⌘K`), unified CRM context.
-- **Engines (`engines/`)**:
-  - `engines/dental-clinic-engine`: Next.js 3-design demo engine (`Modern`, `Premium`, `Warm`).
-  - `engines/dental-batch-recorder`: Sequential 1-by-1 Playwright walkthrough recorder.
-- **Unified Tests (`tests/`)**:
-  - `tests/backend/`: Backend unit, integration, and service tests.
-  - `tests/e2e/`: 4-tier independent opaque-box E2E test suite (72 scenarios).
-  - `tests/ui_pass/`: UI accessibility, design token audits, and automated probe scripts.
+## 1. Quick Pointers
+- **Architecture Overview**: see `docs/architecture.md`.
+- **Environment Setup**: run `./setup` to install backend, frontend, and verifier dependencies.
+- **Verification**: run `./verify` to execute full verification suite. Run one journey with `VERIFY_JOURNEYS=<feature> ./verify`.
+- **Linting**: run `checks/lint <file>` to lint a single file.
+- **Feature Map & Glossary**: see `verifier/feature-map.json` for features, handles, reach, gotchas, and glossary terms.
+- **Server Rule**: the Verifier is the only thing that starts the app. Agents never start servers directly.
 
 ---
 
@@ -30,40 +19,3 @@ Herald is an autonomous Multi-Agent Operations Engine combining an executive com
    - `leads` are archived (`is_archived = True`), never hard deleted.
    - `messages` and `runs` rows are append-only.
    - Every active lead requires a scheduled `next_action` and `next_action_due_at`.
-
----
-
-## 3. Key Commands
-
-### Unified Startup
-```bash
-# Start Backend (8000), Frontend (3000), and Demo Engine (3001)
-./start.sh
-```
-
-### Backend & MCP
-```bash
-# Start FastAPI backend standalone
-cd backend && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-
-# Run MCP server
-cd backend && .venv/bin/python mcp_server.py
-```
-
-### Frontend
-```bash
-# Start Next.js frontend standalone
-cd frontend && npm run dev
-
-# Typecheck frontend
-cd frontend && npx tsc --noEmit
-```
-
-### Testing Suites
-```bash
-# Run backend test suite (from root or backend/)
-backend/.venv/bin/pytest tests/backend/
-
-# Run complete 4-tier opaque-box E2E suite (72 tests)
-backend/.venv/bin/python tests/e2e/runner.py
-```
