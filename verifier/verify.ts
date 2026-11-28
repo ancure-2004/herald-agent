@@ -3,16 +3,17 @@
  * a throwaway database and stubs for paid AI commands, warns when the checks
  * changed tracked files (putting back the ones the checks changed), writes Evidence, and exits 0, 1 or 2.
  */
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { changedLines, changedSelection, writeChangedLog } from "./changed.ts";
 import type { Check, CheckResult } from "./check.ts";
 import { evidenceDir, writeLog, writeSummary } from "./evidence.ts";
-import { killAllNow } from "./launch.ts";
+import { heraldMissing, launchHerald, readyLimits, stopHerald } from "./herald.ts";
+import { killAllNow, type Server } from "./launch.ts";
 import { cleanEnv, refusals, writeStubs } from "./safety.ts";
-import { listedJourneys } from "./checks/journeys.ts";
+import { DEFAULT_CHROME, listedJourneys } from "./checks/journeys.ts";
 import { putBack, trackedStatus, writeTrackedChanges } from "./tracked-files.ts";
 
 /** The herald root: the folder holding `verify`, the parent of verifier/. */
@@ -37,7 +38,19 @@ function exitCodeFor(results: CheckResult[]): number {
 
 /** Output lines worth showing: not blank, and not npm's own `> script` header lines. */
 function shownLines(output: string): string[] {
-  return output.split("\n").filter((l) => l.trim() !== "" && !l.startsWith("> ")).slice(0, SHOWN_LINES);
+  const lines = output.split("\n").filter((l) => l.trim() !== "" && !l.startsWith("> "));
+  const snapIndex = lines.findIndex((l) => l.trim() === "--- page snapshot ---");
+  if (snapIndex !== -1) {
+    let snapEnd = snapIndex + 1;
+    while (snapEnd < lines.length && snapEnd - snapIndex <= 120 && !/^\s*(✘|\d+\)|Error:|Running |playwright output)/.test(lines[snapEnd])) {
+      snapEnd++;
+    }
+    const pre = lines.slice(0, snapIndex);
+    const snap = lines.slice(snapIndex, snapEnd);
+    const post = lines.slice(snapEnd, snapEnd + SHOWN_LINES);
+    return [...pre, ...snap, ...post];
+  }
+  return lines.slice(0, SHOWN_LINES);
 }
 
 /** Lines of a failing check's output shown on stdout. */
@@ -52,12 +65,65 @@ function report(r: CheckResult): void {
   }
 }
 
+/**
+ * When VERIFY_SNAPSHOT=<route> is set: starts herald as verify does,
+ * opens <route>, prints the accessibility snapshot to stdout, and exits 0.
+ */
+async function runSnapshot(root: string, route: string, callerEnv: Record<string, string | undefined>): Promise<number> {
+  const missing = heraldMissing(root);
+  if (missing) {
+    console.log(`verify could not run: ${missing}`);
+    return 2;
+  }
+  const chrome = callerEnv.VERIFY_CHROME || DEFAULT_CHROME;
+  if (!existsSync(chrome)) {
+    console.log(`verify could not run: Google Chrome is missing at ${chrome}; install it or set VERIFY_CHROME`);
+    return 2;
+  }
+  const runDir = mkdtempSync(join(tmpdir(), "verify-snapshot-"));
+  const servers: Server[] = [];
+  try {
+    const dir = evidenceDir(callerEnv);
+    const env = cleanEnv(callerEnv, runDir, writeStubs(runDir));
+    const changed = changedSelection(root, env);
+    const launch = await launchHerald({ root, env, evidenceDir: dir, runDir, full: false, changed }, dir, readyLimits(env), () => {}, servers);
+    if (!launch.ports) {
+      console.log("verify could not run: no free port on 127.0.0.1");
+      return 2;
+    }
+    if (launch.failure) {
+      console.log(`herald failed to start: ${launch.failure.message}`);
+      return 1;
+    }
+    const { chromium } = await import("@playwright/test");
+    const browser = await chromium.launch({ executablePath: chrome, headless: true });
+    try {
+      const page = await browser.newPage();
+      const path = route.startsWith("/") ? route : `/${route}`;
+      await page.goto(`http://127.0.0.1:${launch.ports.frontend}${path}`, { timeout: 120_000 });
+      await page.waitForLoadState("networkidle").catch(() => {});
+      const snapshot = await page.locator("body").ariaSnapshot();
+      console.log(snapshot);
+    } finally {
+      await browser.close();
+    }
+    return 0;
+  } finally {
+    await stopHerald(servers);
+    rmSync(runDir, { recursive: true, force: true });
+  }
+}
+
 /** Run the checks; returns the overall exit code. */
 async function main(): Promise<number> {
   const found = refusals(ROOT);
   if (found.length > 0) {
     for (const file of found) console.log(`refused: ${file} exists in this checkout; run verify in a clean worktree`);
     return 2;
+  }
+  const snapshotRoute = process.env.VERIFY_SNAPSHOT?.trim();
+  if (snapshotRoute !== undefined && snapshotRoute !== "") {
+    return await runSnapshot(ROOT, snapshotRoute, process.env);
   }
   const args = process.argv.slice(2);
   const unknown = args.filter((arg) => arg !== "--full");
