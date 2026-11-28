@@ -34,3 +34,11 @@ def test_agents_md_pointers_and_rules():
     ]
     for title in rule_titles:
         assert title in content, f"AGENTS.md must keep safety rule title: '{title}'"
+
+    # docs/architecture.md holds the moved architecture text, and AGENTS.md points to it
+    arch_doc = ROOT / "docs" / "architecture.md"
+    assert arch_doc.exists(), "docs/architecture.md must exist"
+    arch_content = arch_doc.read_text(encoding="utf-8")
+    assert "Project Architecture Overview" in arch_content
+    assert "docs/architecture.md" in content, "AGENTS.md must point to docs/architecture.md"
+
