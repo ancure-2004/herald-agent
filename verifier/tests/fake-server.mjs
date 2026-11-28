@@ -44,11 +44,12 @@ if (mode === "hang") {
   createServer((req, res) => {
     const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
     const ok = pathname === "/" || pathname.startsWith("/api/");
-    const { delayMs = 0, status } = routeFor(pathname);
+    const { delayMs = 0, status, body, contentType } = routeFor(pathname);
     setTimeout(() => {
       const code = status ?? (ok ? 200 : 404);
-      res.writeHead(code, { "content-type": "application/json" });
-      res.end(code === 200 ? "[]" : "{}");
+      const isHtml = Boolean(contentType?.includes("html") || (pathname === "/" && body));
+      res.writeHead(code, { "content-type": contentType ?? (isHtml ? "text/html" : "application/json") });
+      res.end(body ?? (code === 200 ? "[]" : "{}"));
     }, delayMs);
   }).listen(port, "127.0.0.1");
 }
