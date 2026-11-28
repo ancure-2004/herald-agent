@@ -134,7 +134,7 @@ export function readGenerator(root: string): string[] {
  * Set the delays and statuses the fake herald's paths answer with (routes.json
  * beside the records; the backend's fake reads it on every request).
  */
-export function setRoutes(root: string, routes: Record<string, { delayMs?: number; status?: number }>): void {
+export function setRoutes(root: string, routes: Record<string, { delayMs?: number; status?: number; body?: string; contentType?: string }>): void {
   writeFileSync(join(`${root}-records`, "routes.json"), JSON.stringify(routes));
 }
 
