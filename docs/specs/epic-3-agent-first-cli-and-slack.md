@@ -19,9 +19,10 @@ Expose an agent-first `herald` CLI with compact `--json` output and a progressiv
 
 ## Implementation Decisions
 
+- **Deep DemoBuilder Module**: Unify **Demo Build** generation, self-check, dossier persistence, link verification, and 9:16 mobile walkthrough video recording into one **deep** `DemoBuilder` **module** with **Hustle**-ready engine and recorder **adapter** **seam**s. Preserve working preview URLs on partial recording failure (`preview_ready_video_failed`) and remove dead stub **module**s.
 - Add a `herald` CLI entry point supporting compact `--json` output across discovery, **Lead**, **Demo Build**, and **Outbox** commands, paired with a progressive-disclosure skill.
-- Retain the legacy MCP server only as an optional adapter without loading it by default.
-- Define a pluggable **Notification Channel** interface and implement Slack Socket Mode for 1-tap Approve/Skip **Outbox** actions and reply alerts.
+- Retain the legacy MCP server only as an optional **adapter** without loading it by default.
+- Define a pluggable **Notification Channel** **interface** and implement Slack Socket Mode for 1-tap Approve/Skip **Outbox** actions and reply alerts.
 - Audit outreach message copy and verify 9:16 mobile walkthrough video recording on the existing Playwright outreach automation, respecting **Dry Mode** and **Do-Not-Contact (DNC)** rules.
 
 ## Testing Decisions

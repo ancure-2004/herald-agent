@@ -19,9 +19,10 @@ Enforce a strict Lead Quality Contract using **Stage 1 Verification** (determini
 
 ## Implementation Decisions
 
+- **Deep DiscoveryEngine Module**: Collapse the split discovery and verification loops into one **deep** `DiscoveryEngine` **module** behind injected discovery provider, web search, **Stage 2 AI Verification** (via `LLMClient`), and lead store **adapter**s, removing mutable provider globals and deprecated shims for high **leverage** and **locality**.
 - Define the Lead Quality Contract: active local business (not chain or hospital), exact target locality, WhatsApp-capable mobile number, and either no real website or a dead/broken/outdated website with saved proof.
 - Implement **Stage 1 Verification** as fast, deterministic checks with zero AI calls.
-- Implement **Stage 2 AI Verification** as a cheap, token-capped AI deep-verifier that resolves every ambiguous **Lead** from **Stage 1 Verification** into final **Verified Ready** or **Rejected** status.
+- Implement **Stage 2 AI Verification** as a cheap, token-capped AI deep-verifier (through `LLMClient`) that resolves every ambiguous **Lead** from **Stage 1 Verification** into final **Verified Ready** or **Rejected** status.
 - Remove any human quarantine state or queue; every **Lead** exits discovery as **Verified Ready** or **Rejected**.
 - Wrap discovery in a **Target-Seeking Loop** that continues until N **Verified Ready** **Lead**s are found or the daily quota is reached, respecting single-flight run locking.
 
