@@ -2,6 +2,7 @@
 
 ## 1. Quick Pointers
 - **Architecture Overview**: see `docs/architecture.md`.
+- **Domain Glossary, ADRs & Specs**: see `GLOSSARY.md`, `docs/adr/`, and `docs/specs/`.
 - **Environment Setup**: run `./setup` to install backend, frontend, and verifier dependencies.
 - **Verification**: run `./verify` to execute full verification suite. Run one journey with `VERIFY_JOURNEYS=<feature> ./verify`.
 - **Linting**: run `checks/lint <file>` to lint a single file.
