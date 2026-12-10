@@ -19,8 +19,9 @@ Establish a clean, isolated, privacy-safe baseline where all safety rules hold, 
 
 ## Implementation Decisions
 
-- Fix **Do-Not-Contact (DNC)** stop-intent handling and its verification tests so opt-out immediately flips the flag and purges pending **Outbox** rows.
-- Replace any hard-delete paths on **Lead**s with soft-archival while preserving audit immutability.
+- **Composition and Session Factory Seam**: Delete the shallow controller tier and unify application composition around an injected session factory **seam** shared by HTTP routes, startup lifespan, and background workers, eliminating live database leakage in tests and improving **locality**.
+- **Deep OutboxDispatcher Module**: Consolidate **Outbox** dispatch, **Dry Mode**, daily IST channel caps, idempotency keys, and **Do-Not-Contact (DNC)** enforcement into one **deep** `OutboxDispatcher` **module** with injected outreach transport and **Notification Channel** **adapter**s. Raise domain errors instead of HTTP exceptions, and replace any hard-delete paths on **Lead**s with soft-archival.
+- **LLMClient Package**: Extract a dedicated `LLMClient` package with a narrow **interface** (`generate_json` and `generate_text`) and four swappable **adapter**s (Gemini, Groq, Local CLI, and Fake for tests). Remove duplicate Gemini client logic and move AI provider configuration out of message handling to startup composition.
 - Remove all hardcoded operator names and source operator identity from configuration.
 - Isolate test fixtures from the live database, real external agent CLI calls, and tracked repository files.
 - Ensure the setup script has the executable bit set and handles read-only virtual environments gracefully.
