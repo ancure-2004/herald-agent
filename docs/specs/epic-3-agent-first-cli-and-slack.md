@@ -24,6 +24,9 @@ Expose an agent-first `herald` CLI with compact `--json` output and a progressiv
 - Retain the legacy MCP server only as an optional **adapter** without loading it by default.
 - Define a pluggable **Notification Channel** **interface** and implement Slack Socket Mode for 1-tap Approve/Skip **Outbox** actions and reply alerts.
 - Audit outreach message copy and verify 9:16 mobile walkthrough video recording on the existing Playwright outreach automation, respecting **Dry Mode** and **Do-Not-Contact (DNC)** rules.
+- **In-process CLI & pre-verified import**: The `herald` CLI runs in-process via the Session Factory **seam** (no running web server required) and includes `herald leads import <file.json|csv> --pre-verified --json` (and `herald leads add --pre-verified`) to ingest externally discovered **Lead**s straight as **Verified Ready** while still enforcing **Do-Not-Contact (DNC)** and phone deduplication.
+- **Batch-first Slack approval**: Stage daily outreach in batches (default 25 from the weekly **Verified Ready** pool) and post one Batch Summary Card in Slack (count/mix, 3 sample previews, UI link, 1-tap `Approve & Send Batch` and `Hold Batch` buttons) triggering sequential Playwright dispatch with time gaps; keep single-item Approve/Skip for individual replies/follow-ups.
+- **9:16 video & customized outreach audit**: 9:16 mobile walkthrough video verification enforces WhatsApp-compatible H.264 `.mp4` (<5 MB, ~10-15s, non-empty); outreach copy is customized per **Lead** (template substitution or small-model personalization via `LLMClient`) and audited for zero broken placeholders and verified live preview URLs.
 
 ## Testing Decisions
 

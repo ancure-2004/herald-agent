@@ -25,6 +25,9 @@ Enforce a strict Lead Quality Contract using **Stage 1 Verification** (determini
 - Implement **Stage 2 AI Verification** as a cheap, token-capped AI deep-verifier (through `LLMClient`) that resolves every ambiguous **Lead** from **Stage 1 Verification** into final **Verified Ready** or **Rejected** status.
 - Remove any human quarantine state or queue; every **Lead** exits discovery as **Verified Ready** or **Rejected**.
 - Wrap discovery in a **Target-Seeking Loop** that continues until N **Verified Ready** **Lead**s are found or the daily quota is reached, respecting single-flight run locking.
+- **Config-driven targeting**: Target niche, locality, exclusion keywords, and country mobile prefix are driven by configuration (no hardcoded dental/India defaults).
+- **Stage 1 Option A (deterministic HTML filter)**: Cheap deterministic HTML signals filter clearly modern HTTP 200 websites at $0; only suspicious/outdated live sites go to **Stage 2 AI Verification**.
+- **Configurable batch composition priority and cap**: Enforce `max_outdated_ratio` (default 20%) so at least 80% of every **Verified Ready** batch is high-converting no-website, dead-website, or social/directory-only **Lead**s, prioritized first.
 
 ## Testing Decisions
 
