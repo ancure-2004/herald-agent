@@ -5,14 +5,9 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import MethodNotAllowedError, NotFoundError, UnprocessableEntityError
 from app.models.entities import (
-    Commitment,
     Lead,
     LeadFact,
-    Message,
-    OutboxItem,
-    Package,
     Stage,
-    TrackingEvent,
 )
 from app.repositories.hustle_repo import HustleRepository
 from app.repositories.lead_repo import LeadRepository
@@ -373,16 +368,20 @@ class LeadService:
 
     @staticmethod
     def wipe_leads(db: Session) -> Dict[str, Any]:
-        db.query(TrackingEvent).delete()
-        db.query(Commitment).delete()
-        db.query(OutboxItem).delete()
-        db.query(Message).delete()
-        db.query(Package).delete()
-        db.query(LeadFact).delete()
-        db.query(Lead).delete()
+        archived_count = (
+            db.query(Lead)
+            .filter(Lead.is_archived.is_(False))
+            .update(
+                {
+                    Lead.is_archived: True,
+                    Lead.archive_reason: "Archived via admin wipe",
+                },
+                synchronize_session=False,
+            )
+        )
         db.commit()
         get_cache_manager().invalidate_prefix("cockpit:")
         get_cache_manager().invalidate_prefix("leads:")
         get_cache_manager().invalidate_prefix("messages:")
         EventPublisher.publish_leads_wiped()
-        return {"status": "clean_slate", "remaining_leads": 0}
+        return {"status": "clean_slate", "archived_leads": archived_count, "remaining_leads": 0}
