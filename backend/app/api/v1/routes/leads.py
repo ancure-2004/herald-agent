@@ -137,7 +137,7 @@ def wipe_leads(
     db: Session = Depends(get_db),
     x_confirm_wipe: Optional[str] = Header(default=None, alias="X-Confirm-Wipe"),
 ):
-    """Permanently deletes all leads, messages, and packages.
+    """Soft-archives all active leads while preserving audit trails.
 
     Requires the header ``X-Confirm-Wipe: PERMANENTLY_DELETE_ALL`` to prevent
     accidental calls (Item 1).
