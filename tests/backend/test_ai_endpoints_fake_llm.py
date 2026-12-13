@@ -1,16 +1,27 @@
 from app.llm import FakeLLMClient
 
 
-def _first_lead_id(client) -> int:
-    resp = client.get("/api/v1/leads")
-    assert resp.status_code == 200
-    items = resp.json()
-    assert len(items) > 0
-    return items[0]["id"]
+def _create_test_lead_id(client) -> int:
+    leads_resp = client.get("/api/v1/leads")
+    assert leads_resp.status_code == 200
+    hustle_id = leads_resp.json()[0]["hustle_id"]
+    resp = client.post(
+        "/api/v1/leads",
+        json={
+            "hustle_id": hustle_id,
+            "name": "FakeLLM Test Clinic",
+            "city": "Bengaluru",
+            "status": "Verified Ready",
+            "next_action": "Follow up",
+            "next_action_due_at": "2026-12-31T12:00:00Z",
+        },
+    )
+    assert resp.status_code == 201, resp.text
+    return resp.json()["id"]
 
 
 def test_ai_endpoints_use_fake_llm_offline(client):
-    lead_id = _first_lead_id(client)
+    lead_id = _create_test_lead_id(client)
 
     reply_resp = client.get(f"/api/v1/leads/{lead_id}/reply-suggestions")
     assert reply_resp.status_code == 200, reply_resp.text
@@ -31,7 +42,7 @@ def test_ai_endpoints_use_fake_llm_offline(client):
 
 
 def test_ai_endpoints_handle_fake_llm_provider_error(client, monkeypatch):
-    lead_id = _first_lead_id(client)
+    lead_id = _create_test_lead_id(client)
 
     def _boom(self, prompt, response_model, **kwargs):
         raise RuntimeError("Simulated provider outage")
