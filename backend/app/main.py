@@ -32,7 +32,15 @@ from app.core.exceptions import (
 )
 from app.core.logging import logger
 from app.db.schema_migrations import ensure_schema_columns
-from app.db.session import Base, SessionLocal, engine
+from app.db.session import (
+    Base,
+    SessionLocal,
+    create_db_engine,
+    create_session_factory,
+    engine,
+    get_db,
+    yield_db_session,
+)
 from app.middleware.body_size import RequestSizeLimitMiddleware
 from app.middleware.etag import ETagMiddleware
 from app.middleware.rate_limit import limiter
@@ -82,11 +90,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     except RuntimeError:
         pass
 
-    # Ensure database tables exist
-    Base.metadata.create_all(bind=engine)
-    ensure_schema_columns(engine)
+    app_engine = getattr(app.state, "db_engine", engine)
+    app_session_local = getattr(app.state, "session_factory", SessionLocal)
 
-    db = SessionLocal()
+    # Ensure database tables exist
+    Base.metadata.create_all(bind=app_engine)
+    ensure_schema_columns(app_engine)
+
+    db = app_session_local()
     try:
         # Item 10: Recover stuck 'running' runs from a previous crashed/restarted process
         recovered = _startup_recover_stuck_runs(db)
@@ -112,10 +123,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     yield
 
+    if app_engine is not engine:
+        app_engine.dispose()
+
     logger.info("Application shutting down...")
 
 
-def create_app() -> FastAPI:
+def create_app(database_url: str | None = None) -> FastAPI:
     """FastAPI Application Factory."""
     settings = get_settings()
 
@@ -132,6 +146,21 @@ def create_app() -> FastAPI:
         openapi_url=openapi_url,
         lifespan=lifespan,
     )
+
+    if database_url is not None:
+        app_engine = create_db_engine(database_url)
+        app_session_local = create_session_factory(app_engine)
+
+        def _override_get_db():
+            yield from yield_db_session(app_session_local)
+
+        app.dependency_overrides[get_db] = _override_get_db
+    else:
+        app_engine = engine
+        app_session_local = SessionLocal
+
+    app.state.db_engine = app_engine
+    app.state.session_factory = app_session_local
 
     # Attach slowapi rate limiter to app state
     app.state.limiter = limiter
