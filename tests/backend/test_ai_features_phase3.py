@@ -1,7 +1,6 @@
-import os
-import time
 import pytest
-from app.services.rag_service import EmbeddingService, RAGStore, HybridRetriever, RAGIndexingService
+
+from app.services.rag_service import EmbeddingService, HybridRetriever, RAGStore
 
 
 @pytest.fixture
@@ -11,8 +10,22 @@ def temp_rag_store(tmp_path):
     return store
 
 
-def test_embedding_service_lazy_load_and_unload():
+def test_embedding_service_lazy_load_and_unload(monkeypatch):
     """Verifies EmbeddingService lazy-loads only on request and unloads with gc.collect()."""
+    import sys
+    import types
+
+    class FakeTextEmbedding:
+        def __init__(self, model_name: str):
+            self.model_name = model_name
+
+        def embed(self, texts):
+            return [[0.1] * 384 for _ in texts]
+
+    fake_fastembed = types.ModuleType("fastembed")
+    fake_fastembed.TextEmbedding = FakeTextEmbedding
+    monkeypatch.setitem(sys.modules, "fastembed", fake_fastembed)
+
     # Guarantee starting state is unloaded
     EmbeddingService.unload_model()
     assert EmbeddingService._model_instance is None

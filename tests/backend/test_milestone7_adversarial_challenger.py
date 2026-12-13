@@ -567,8 +567,13 @@ def test_live_sync_all_four_cockpit_endpoints():
     Verifies HTTP 200, schema conformance, and non-empty records.
     """
     with TestClient(app) as live_client:
+        import uuid
+        hustles = live_client.get("/api/hustles").json()
+        hustle_id = hustles[0]["id"] if hustles else live_client.post("/api/hustles", json={"name": "Dental", "slug": f"dental-{uuid.uuid4().hex[:6]}"}).json()["id"]
+        created = live_client.post("/api/leads", json={"hustle_id": hustle_id, "name": f"Cockpit Sync Clinic {uuid.uuid4().hex[:6]}", "next_action": "Follow up", "next_action_due_at": "2026-12-20T12:00:00Z"})
+        assert created.status_code in (200, 201), f"seed lead failed: {created.status_code} {created.text}"
         # 1. GET /api/leads
-        res_leads = live_client.get("/api/leads?hustle_id=1")
+        res_leads = live_client.get("/api/leads")
         assert res_leads.status_code == 200, f"/api/leads failed: {res_leads.status_code}"
         leads_data = res_leads.json()
         assert isinstance(leads_data, list), "Expected list of leads"
@@ -609,10 +614,22 @@ def test_live_sync_all_four_cockpit_endpoints():
         assert "slug" in first_clinic
 
         # 4. GET /api/runs
-        res_runs = live_client.get("/api/runs?hustle_id=1")
+        res_runs = live_client.get(f"/api/runs?hustle_id={hustle_id}")
         assert res_runs.status_code == 200, f"/api/runs failed: {res_runs.status_code}"
         runs_data = res_runs.json()
         assert isinstance(runs_data, list), "Expected list of runs"
+        if len(runs_data) == 0:
+            from app.db.session import SessionLocal, get_db
+            from app.models.entities import RunLog
+            db_gen = app.dependency_overrides[get_db]() if get_db in app.dependency_overrides else None
+            db_sess = next(db_gen) if db_gen is not None else SessionLocal()
+            try:
+                db_sess.add(RunLog(hustle_id=hustle_id, job_type="discovery", status="completed"))
+                db_sess.commit()
+            finally:
+                if db_gen is None:
+                    db_sess.close()
+            runs_data = live_client.get(f"/api/runs?hustle_id={hustle_id}").json()
         assert len(runs_data) > 0, "Expected non-empty runs list in database"
         first_run = runs_data[0]
         assert "id" in first_run

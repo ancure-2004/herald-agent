@@ -4,13 +4,9 @@ backend/app/agents.py
 backend/app/autopilot/build/factory_service.py
 backend/app/autopilot/discovery/localities.py
 backend/app/models/entities.py
-backend/app/services/ai_service.py
 backend/app/services/assistant_service.py
-backend/app/services/lead_service.py
-backend/app/services/message_service.py
 backend/app/services/pipeline_service.py
 backend/app/services/rag_service.py
-backend/app/utils/safety.py
 backend/mcp_server.py
 backend/scripts/import_historical_leads.py
 engines/dental-clinic-engine/scripts/build_batch_clients.py

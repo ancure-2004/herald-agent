@@ -6,11 +6,15 @@ set -eu
 cd "$(dirname "$0")"
 
 echo "setup: backend venv"
-python3 -m venv backend/.venv
-# requirements.txt is optional: once backend/pyproject.toml lists every dependency, the file is deleted (H-21).
-if [ -f backend/requirements.txt ]; then extra="-r requirements.txt"; else extra=""; fi
-# shellcheck disable=SC2086
-(cd backend && .venv/bin/pip install --quiet --disable-pip-version-check -e ".[dev]" $extra)
+if [ -x backend/.venv/bin/python ] && [ ! -w backend/.venv ]; then
+  echo "setup: backend/.venv is read-only and already populated; skipping venv install"
+else
+  python3 -m venv backend/.venv
+  # requirements.txt is optional: once backend/pyproject.toml lists every dependency, the file is deleted (H-21).
+  if [ -f backend/requirements.txt ]; then extra="-r requirements.txt"; else extra=""; fi
+  # shellcheck disable=SC2086
+  (cd backend && .venv/bin/pip install --quiet --disable-pip-version-check -e ".[dev]" $extra)
+fi
 
 echo "setup: frontend packages"
 (cd frontend && npm ci --no-audit --no-fund --loglevel=error)
