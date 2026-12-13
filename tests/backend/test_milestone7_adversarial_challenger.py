@@ -567,9 +567,11 @@ def test_live_sync_all_four_cockpit_endpoints():
     Verifies HTTP 200, schema conformance, and non-empty records.
     """
     with TestClient(app) as live_client:
+        import uuid
         hustles = live_client.get("/api/hustles").json()
-        hustle_id = hustles[0]["id"] if hustles else live_client.post("/api/hustles", json={"name": "Dental", "slug": "dental"}).json()["id"]
-        live_client.post("/api/leads", json={"hustle_id": hustle_id, "name": "Cockpit Sync Clinic", "next_action": "Follow up", "next_action_due_at": "2026-12-20T12:00:00Z"})
+        hustle_id = hustles[0]["id"] if hustles else live_client.post("/api/hustles", json={"name": "Dental", "slug": f"dental-{uuid.uuid4().hex[:6]}"}).json()["id"]
+        created = live_client.post("/api/leads", json={"hustle_id": hustle_id, "name": f"Cockpit Sync Clinic {uuid.uuid4().hex[:6]}", "next_action": "Follow up", "next_action_due_at": "2026-12-20T12:00:00Z"})
+        assert created.status_code in (200, 201), f"seed lead failed: {created.status_code} {created.text}"
         # 1. GET /api/leads
         res_leads = live_client.get(f"/api/leads?hustle_id={hustle_id}")
         assert res_leads.status_code == 200, f"/api/leads failed: {res_leads.status_code}"
