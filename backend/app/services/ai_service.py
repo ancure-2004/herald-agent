@@ -203,35 +203,38 @@ class AIService:
     # -----------------------------------------------------------------------
 
     @classmethod
-    @classmethod
     def generate_reply_suggestions(
         cls,
-        db: Any,
         lead: Any,
         messages: List[Any],
-        notes: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        db: Optional[Any] = None,
+        provider: Optional[LLMProvider] = None,
+    ) -> List[Dict[str, str]]:
         from app.services import ai_workflows
-        return ai_workflows.generate_reply_suggestions(db, lead, messages, notes)
+
+        return ai_workflows.generate_reply_suggestions(lead, messages, db, provider)
 
     @classmethod
     def structure_raw_call_notes(
         cls,
-        db: Any,
         lead: Any,
-        raw_transcript: str,
-        outcome: str,
+        raw_text: str,
+        db: Optional[Any] = None,
+        provider: Optional[LLMProvider] = None,
     ) -> Dict[str, Any]:
         from app.services import ai_workflows
-        return ai_workflows.structure_raw_call_notes(db, lead, raw_transcript, outcome)
+
+        return ai_workflows.structure_raw_call_notes(lead, raw_text, db, provider)
 
     @classmethod
     def generate_call_prep_brief(
         cls,
-        db: Any,
         lead: Any,
+        calls: List[Any],
         messages: List[Any],
-        call_logs: Optional[List[Any]] = None,
+        db: Optional[Any] = None,
+        provider: Optional[LLMProvider] = None,
     ) -> Dict[str, Any]:
         from app.services import ai_workflows
-        return ai_workflows.generate_call_prep_brief(db, lead, messages, call_logs)
+
+        return ai_workflows.generate_call_prep_brief(lead, calls, messages, db, provider)

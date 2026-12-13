@@ -252,7 +252,6 @@ class MessageService:
         return res
 
     @staticmethod
-    @staticmethod
     def approve_and_send_pitch(db: Session, payload: OutboxApproveRequest) -> Dict[str, Any]:
         return message_dispatch.approve_and_send_pitch(db, payload)
 
@@ -281,8 +280,14 @@ class MessageService:
         return message_status.unmark_sent(db, payload)
 
     @staticmethod
-    def get_lead_messages(db: Session, lead_id: int) -> Dict[str, Any]:
-        return message_templates.get_lead_messages(db, lead_id)
+    def get_lead_messages(
+        db: Session,
+        lead_id: int,
+        limit: Optional[int] = None,
+        offset: int = 0,
+        cursor: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        return message_templates.get_lead_messages(db, lead_id, limit, offset, cursor)
 
     @staticmethod
     def update_messages(db: Session, payload: Dict[str, Any]) -> Dict[str, Any]:

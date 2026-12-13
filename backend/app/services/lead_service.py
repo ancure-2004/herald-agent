@@ -344,7 +344,6 @@ class LeadService:
         return lead
 
     @staticmethod
-    @staticmethod
     def export_csv(db: Session, hustle_id: Optional[int] = None) -> io.StringIO:
         return lead_workflows.export_csv(db, hustle_id)
 
@@ -368,10 +367,11 @@ class LeadService:
     def auto_transition_unreplied_to_closed_lost(
         db: Session,
         hustle_id: Optional[int] = None,
-        days_threshold: int = 10,
-    ) -> int:
-        return lead_workflows.auto_transition_unreplied_to_closed_lost(db, hustle_id, days_threshold)
+        dry_run: bool = False,
+    ) -> Dict[str, Any]:
+        return lead_workflows.auto_transition_unreplied_to_closed_lost(db, hustle_id, dry_run)
 
+    @staticmethod
     def wipe_leads(db: Session) -> Dict[str, Any]:
         db.query(TrackingEvent).delete()
         db.query(Commitment).delete()
