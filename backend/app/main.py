@@ -3,6 +3,7 @@
 # config.py also calls load_dotenv, but main.py imports trigger those modules first.
 try:
     from pathlib import Path as _Path
+
     from dotenv import load_dotenv as _load_dotenv
     _load_dotenv(_Path(__file__).resolve().parent.parent / ".env", override=False)
 except Exception:
@@ -61,6 +62,7 @@ def _startup_recover_stuck_runs(db) -> int:
     Also clears any in-memory autopilot running flags.
     """
     from datetime import datetime, timezone
+
     from app.models.entities import RunLog
     from app.services.event_bus import set_autopilot_running
 
