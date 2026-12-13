@@ -57,6 +57,7 @@ case "$REL_FILE" in
       echo "lint: ruff missing (run ./setup)" >&2
       exit 2
     fi
+    "$PY_BIN" "$ROOT/checks/lint-python-size" "$REL_FILE"
     RC=0
     OUT="$(cd "$ROOT/backend" && "$RUFF_BIN" check --output-format json "$ABS_FILE")" || RC=$?
     if [ -z "$OUT" ] || [ "$OUT" = "[]" ]; then
