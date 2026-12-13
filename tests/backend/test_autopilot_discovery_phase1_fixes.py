@@ -171,8 +171,9 @@ def test_local_pool_locality_tagging_and_filtering():
     # Unfiltered pool scanning: first call scans, second call returns []
     LocalPoolProvider.reset_pool_status()
     p2 = LocalPoolProvider()
-    all_res = p2.search_candidates("dental clinic", locality=loc, locality_specified=False)
-    assert len(all_res) == 216
+    with patch("app.autopilot.discovery.local_pool.playwright_maps_fallback_pool", return_value=sample_pool):
+        all_res = p2.search_candidates("dental clinic", locality=loc, locality_specified=False)
+        assert len(all_res) == len(sample_pool)
     second_res = p2.search_candidates("dental clinic", locality=loc, locality_specified=False)
     assert len(second_res) == 0  # Re-evaluation skipped!
 
