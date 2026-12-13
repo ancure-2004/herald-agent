@@ -26,6 +26,7 @@ seed_initial_data = mock_seed_initial_data
 
 @pytest.fixture()
 def client():
+    os.environ.setdefault("HERALD_LLM_PROVIDER", "fake")
     test_engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},

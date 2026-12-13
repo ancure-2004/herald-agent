@@ -2,7 +2,10 @@ import logging
 import os
 from typing import Any, Dict, Iterator, List, Optional
 
-from app.core.exceptions import AINotConfiguredError
+from pydantic import BaseModel
+
+from app.core.exceptions import AINotConfiguredError, AIProviderError
+from app.llm import FakeLLMClient
 from app.models.entities import AppSetting
 from app.services.ai_providers import (  # noqa: F401
     GeminiProvider,
@@ -21,6 +24,88 @@ LOCAL_CLI_DEFAULT_MODEL = "gemini-3.8-flash-low"
 logger = logging.getLogger("personal_os.ai_service")
 
 
+class _FakeLLMProvider:
+    """Adapter bridging FakeLLMClient to the LLMProvider interface."""
+
+    def __init__(self) -> None:
+        self._client = FakeLLMClient()
+
+    def test_connection(self) -> Dict[str, Any]:
+        return {"ok": True, "provider": "fake", "message": "FakeLLMClient ready"}
+
+    def generate_stream(
+        self,
+        prompt: str,
+        system_instruction: Optional[str] = None,
+        timeout_seconds: float = 30.0,
+    ) -> Iterator[str]:
+        yield "FakeLLMClient stream response."
+
+    def generate_json(
+        self,
+        prompt: str,
+        json_schema: Optional[Dict[str, Any]] = None,
+        **kwargs: Any,
+    ) -> Dict[str, Any]:
+        class _FakeResponse(BaseModel):
+            payload: Dict[str, Any] = {}
+
+        try:
+            res = self._client.generate_structured(prompt, _FakeResponse, **kwargs)
+        except Exception as exc:
+            raise AIProviderError(
+                f"FakeLLMClient error: {exc}",
+                details={"provider": "fake"},
+            ) from exc
+
+        if isinstance(res, _FakeResponse) and res.payload:
+            return res.payload
+
+        props = (json_schema or {}).get("properties", {})
+        if "suggestions" in props:
+            return {
+                "suggestions": [
+                    {
+                        "category": "Direct Answer",
+                        "text": "Happy to share a quick overview of how we help clinics.",
+                        "tone": "professional",
+                    },
+                    {
+                        "category": "Value Reframe",
+                        "text": "A direct WhatsApp booking flow helps patients reach your clinic without Practo cuts.",
+                        "tone": "consultative",
+                    },
+                    {
+                        "category": "Quick OPD Check-in",
+                        "text": "I know OPD hours are busy - can I send a 2-minute walkthrough link?",
+                        "tone": "polite_brief",
+                    },
+                ]
+            }
+        if "commitments" in props and "summary" in props:
+            return {
+                "summary": "Discussed clinic website needs and patient booking flow.",
+                "interests": ["Direct WhatsApp booking"],
+                "objections": ["Busy in OPD"],
+                "commitments": [
+                    {
+                        "who_owes_it": "us",
+                        "what": "Send 2-minute demo link",
+                        "due_phrase": "today",
+                    }
+                ],
+                "next_steps": ["Share demo link on WhatsApp"],
+                "prep_brief": "Follow up on demo link and OPD availability.",
+            }
+        if "prep_brief" in props:
+            return {
+                "prep_brief": "1) Warm opener acknowledging OPD hours. 2) Highlight direct WhatsApp booking. 3) Offer 2-minute demo.",
+                "past_commitments": [],
+                "key_objections": ["Busy in OPD"],
+            }
+        return {}
+
+
 class AIService:
     """Unified AI Service supporting local_cli, gemini, groq, and auto routing.
 
@@ -37,6 +122,9 @@ class AIService:
 
         gemini_key = settings_dict.get("gemini_api_key") or os.getenv("GEMINI_API_KEY", "").strip()
         groq_key = settings_dict.get("groq_api_key") or os.getenv("GROQ_API_KEY", "").strip()
+
+        if provider_mode == "fake":
+            return _FakeLLMProvider()
 
         if provider_mode == "local_cli":
             if not LocalCLIProvider.is_available():
@@ -63,6 +151,8 @@ class AIService:
             return GroqProvider(api_key=groq_key)
 
         elif provider_mode == "auto":
+            if os.getenv("HERALD_LLM_PROVIDER", "").strip().lower() == "fake":
+                return _FakeLLMProvider()
             # 1. Prefer Gemini BYOK if key exists
             if gemini_key:
                 return GeminiProvider(api_key=gemini_key)
