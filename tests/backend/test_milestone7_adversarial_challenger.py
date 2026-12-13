@@ -567,10 +567,11 @@ def test_live_sync_all_four_cockpit_endpoints():
     Verifies HTTP 200, schema conformance, and non-empty records.
     """
     with TestClient(app) as live_client:
-        # Ensure at least 1 lead exists in the isolated test DB
-        live_client.post("/api/leads", json={"hustle_id": 1, "name": "Cockpit Sync Clinic", "next_action": "Follow up", "next_action_due_at": "2026-12-20T12:00:00Z"})
+        hustles = live_client.get("/api/hustles").json()
+        hustle_id = hustles[0]["id"] if hustles else live_client.post("/api/hustles", json={"name": "Dental", "slug": "dental"}).json()["id"]
+        live_client.post("/api/leads", json={"hustle_id": hustle_id, "name": "Cockpit Sync Clinic", "next_action": "Follow up", "next_action_due_at": "2026-12-20T12:00:00Z"})
         # 1. GET /api/leads
-        res_leads = live_client.get("/api/leads?hustle_id=1")
+        res_leads = live_client.get(f"/api/leads?hustle_id={hustle_id}")
         assert res_leads.status_code == 200, f"/api/leads failed: {res_leads.status_code}"
         leads_data = res_leads.json()
         assert isinstance(leads_data, list), "Expected list of leads"
