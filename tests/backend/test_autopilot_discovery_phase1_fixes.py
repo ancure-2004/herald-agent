@@ -161,7 +161,7 @@ def test_local_pool_locality_tagging_and_filtering():
         {"name": "Malviya Dental", "address": "B-4, Malviya Nagar, New Delhi", "locality": "Malviya Nagar", "phone": "9811100001"},
         {"name": "Noida Dental", "address": "Sector 62, Noida", "locality": "Noida Sector 62", "phone": "9811100002"},
     ]
-    with patch("app.autopilot.discovery.local_pool.load_fallback_candidates_pool", return_value=sample_pool):
+    with patch("app.autopilot.discovery.local_pool.playwright_maps_fallback_pool", return_value=sample_pool):
         results = provider.search_candidates("dental clinic", locality=loc, locality_specified=True)
     assert len(results) > 0
     for r in results:
