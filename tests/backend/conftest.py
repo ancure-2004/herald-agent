@@ -1,31 +1,41 @@
 import os
 import sys
+
 import pytest
-
-# Ensure backend directory is on sys.path regardless of where pytest is invoked
-backend_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../backend"))
-if backend_path not in sys.path:
-    sys.path.insert(0, backend_path)
-
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.db.session import Base, get_db
-from app.main import app
-import app.seed as production_seed
-from mock_seed import seed_initial_data as mock_seed_initial_data
 
-# In tests, monkeypatch app.seed.seed_initial_data to mock_seed_initial_data
-# so that any test calling seed_initial_data receives the full legacy fixture data
-# while production app/seed.py remains completely clean and unpolluted.
-production_seed.seed_initial_data = mock_seed_initial_data
-seed_initial_data = mock_seed_initial_data
+def _ensure_backend_on_path() -> None:
+    """Ensure backend directory is on sys.path regardless of where pytest is invoked."""
+    backend_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../backend"))
+    if backend_path not in sys.path:
+        sys.path.insert(0, backend_path)
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    _ensure_backend_on_path()
+    from mock_seed import seed_initial_data as mock_seed_initial_data
+
+    import app.seed as production_seed
+
+    # In tests, monkeypatch app.seed.seed_initial_data to mock_seed_initial_data
+    # so that any test calling seed_initial_data receives the full legacy fixture data
+    # while production app/seed.py remains completely clean and unpolluted.
+    production_seed.seed_initial_data = mock_seed_initial_data
 
 
 @pytest.fixture()
 def client():
+    _ensure_backend_on_path()
+    from mock_seed import seed_initial_data
+
+    from app.db.session import Base, get_db
+    from app.main import app
+
+    os.environ.setdefault("HERALD_LLM_PROVIDER", "fake")
     test_engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
