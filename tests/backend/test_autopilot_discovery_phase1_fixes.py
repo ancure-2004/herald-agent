@@ -124,7 +124,10 @@ def test_google_quota_429_circuit_breaker():
         GooglePlacesProvider.quota_exhausted = True
         raise GoogleQuotaExhausted("Simulated 429")
 
-    with patch("app.autopilot.discovery.google_places.google_places_search", side_effect=mock_search_429):
+    with (
+        patch.dict("os.environ", {"GOOGLE_PLACES_API_KEY": "test-key"}),
+        patch("app.autopilot.discovery.google_places.google_places_search", side_effect=mock_search_429),
+    ):
         # Stream 1 encounters 429
         stream1 = CandidateStream(query="query 1", locality=loc1, target_count=5)
         list(stream1)
@@ -154,7 +157,12 @@ def test_local_pool_locality_tagging_and_filtering():
     assert is_candidate_in_locality({"locality": "Noida Sector 62"}, "Malviya Nagar") is False
 
     # Filtered by locality
-    results = provider.search_candidates("dental clinic", locality=loc, locality_specified=True)
+    sample_pool = [
+        {"name": "Malviya Dental", "address": "B-4, Malviya Nagar, New Delhi", "locality": "Malviya Nagar", "phone": "9811100001"},
+        {"name": "Noida Dental", "address": "Sector 62, Noida", "locality": "Noida Sector 62", "phone": "9811100002"},
+    ]
+    with patch.object(provider, "_load_pool", return_value=sample_pool, create=True):
+        results = provider.search_candidates("dental clinic", locality=loc, locality_specified=True)
     assert len(results) > 0
     for r in results:
         assert r.locality == "Malviya Nagar"
