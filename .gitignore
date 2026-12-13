@@ -27,6 +27,7 @@ htmlcov
 # Local databases & state
 *.sqlite3
 *.db
+backend/personal_os.db*
 crm.db
 
 # Environment variables
