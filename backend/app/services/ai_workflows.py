@@ -14,13 +14,12 @@ LOCAL_CLI_DEFAULT_MODEL = "gemini-3.8-flash-low"
 
 
 
-def _get_provider(db=None, force_provider=None):
+def _get_provider(db=None):
     from app.services.ai_service import AIService
-    return AIService.get_provider(db=db, force_provider=force_provider)
+    return AIService.get_provider(db)
 
 
 def generate_reply_suggestions(
-    cls,
     lead: Any,
     messages: List[Any],
     db: Optional[Any] = None,
@@ -116,7 +115,6 @@ def generate_reply_suggestions(
     )
 
 def structure_raw_call_notes(
-    cls,
     lead: Any,
     raw_text: str,
     db: Optional[Any] = None,
@@ -194,7 +192,6 @@ def structure_raw_call_notes(
     )
 
 def generate_call_prep_brief(
-    cls,
     lead: Any,
     calls: List[Any],
     messages: List[Any],
