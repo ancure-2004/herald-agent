@@ -14,6 +14,8 @@ from .adapters import (
     generate_whatsapp_pitch,
     get_clean_salutation,
 )
+from .build.payload import build_canonical_clinic_payload
+from .build.self_check import run_self_check_gate
 from .config import (
     ALLOWED_CLAIM_SOURCES,
     ALWAYS_BANNED_CLAIMS,
@@ -32,12 +34,27 @@ from .config import (
     PROJECTS_ROOT,
     SERVICE_CATALOG,
 )
+from .discovery.google_places import google_place_details, google_places_search
+from .discovery.local_pool import (
+    load_fallback_candidates_pool,
+    playwright_maps_fallback_pool,
+)
 from .pipelines import (
     DentalPipeline,
     default_dental_pipeline,
 )
-from .recording.link_verifier import sync_verified_links_to_batch_json
+from .recording.link_verifier import (
+    sync_verified_links_to_batch_json,
+    verify_live_demo_links,
+)
+from .recording.walkthrough import record_walkthrough_batch
+from .research.doctor import extract_doctor_and_degrees
+from .research.entity_match import verify_search_entity_match
+from .research.hours import parse_places_opening_hours
 from .runs.runner import execute_autopilot_run as run_live_autopilot_discovery
+from .utils.address import extract_locality
+from .utils.text import clean_clinic_name, generate_clean_slug, short_clinic_name
+from .verification.identity import get_existing_db_identities
 
 __all__ = [
     # Config & Constants
