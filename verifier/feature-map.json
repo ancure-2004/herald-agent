@@ -220,7 +220,7 @@
         "backend/app/services/sse_publisher.py",
         "backend/app/services/job_queue.py",
         "backend/app/autopilot/runs",
-        "backend/app/autopilot/orchestrator.py"
+        "backend/app/autopilot/__init__.py"
       ],
       "subFeatures": [
         { "id": "attention.cards", "what": "Four attention lists: follow-ups due, unreplied inbound messages, today's actions, call preparation" },

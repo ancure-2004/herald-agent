@@ -417,7 +417,7 @@ def test_testing_mode_true_json_body_tags_leads(isolated_db_and_client):
             assert lead is not None
             assert lead.is_test is True, "Lead must be tagged is_test=True"
             assert lead.test_run_id == str(run_id), f"Lead test_run_id must equal '{run_id}'"
-            assert lead.status == "STAGED"
+            assert lead.status == "VERIFIED_READY"
 
 
 def test_testing_mode_true_query_param_tags_leads(isolated_db_and_client):
