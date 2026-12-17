@@ -1,7 +1,10 @@
 import logging
+import re
+import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.autopilot.discovery.base import DiscoveryProvider
+from app.autopilot.discovery.engine import DiscoveryEngine, DiscoveryRunResult, LeadStore
 from app.autopilot.discovery.localities import Locality
 from app.autopilot.discovery.waterfall import CandidateStream
 from app.autopilot.research.doctor import extract_doctor_and_degrees
@@ -13,6 +16,8 @@ from app.autopilot.search.base import WebSearchProvider
 from app.autopilot.types import Candidate, ResearchedCandidate, VerifiedCandidate
 from app.autopilot.verification.identity import get_existing_db_identities
 from app.autopilot.verification.verifier import verify_single_candidate
+from app.llm.client import LLMClient, get_llm_client
+from app.models import Lead, Stage
 from app.services.event_bus import emit_pipeline_step
 
 logger = logging.getLogger("personal_os.autopilot.stages")
@@ -227,9 +232,138 @@ def stage_research(
     return researched
 
 
+class _StreamDiscoveryProvider:
+    """Adapter wrapping CandidateStream as a DiscoveryEngine DiscoveryProvider."""
+
+    def __init__(self, ctx: RunContext, locality: Locality, query: str) -> None:
+        self._ctx = ctx
+        self._locality = locality
+        self._query = query
+        self._exhausted = False
+
+    def fetch_candidates(self, locality: str, category: str, page: int = 0) -> List[Candidate]:
+        if self._exhausted or page > 0:
+            return []
+        self._exhausted = True
+        stream = CandidateStream(
+            query=self._query,
+            locality=self._locality,
+            target_count=self._ctx.options.target_count,
+            db=self._ctx.db,
+            testing_mode=self._ctx.options.testing_mode,
+            emit_cb=self._ctx.emit,
+        )
+        max_candidates = max(20, self._ctx.options.target_count * 4)
+        out: List[Candidate] = []
+        for c in stream:
+            if self._ctx.check_cancelled() or len(out) >= max_candidates:
+                break
+            out.append(c)
+        return out
+
+
+class _DbLeadStore(LeadStore):
+    """LeadStore backed by SQLAlchemy Session."""
+
+    def __init__(self, ctx: RunContext) -> None:
+        self._ctx = ctx
+        stage = (
+            ctx.db.query(Stage)
+            .filter(Stage.hustle_id == ctx.options.hustle_id)
+            .order_by(Stage.order.asc())
+            .first()
+        )
+        self._stage_id = stage.id if stage else 1
+
+    def get_daily_quota_remaining(self) -> int:
+        return max(100, self._ctx.options.target_count * 10)
+
+    def is_duplicate(self, candidate: Candidate, normalized_phone: str) -> bool:
+        if not normalized_phone:
+            return False
+        existing = (
+            self._ctx.db.query(Lead.id)
+            .filter(
+                Lead.hustle_id == self._ctx.options.hustle_id,
+                Lead.primary_phone == normalized_phone,
+            )
+            .first()
+        )
+        return existing is not None
+
+    def _make_slug(self, name: str) -> str:
+        base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "lead"
+        return f"{base[:80]}-{uuid.uuid4().hex[:6]}"
+
+    def save_verified(
+        self,
+        candidate: Candidate,
+        normalized_phone: str,
+        proof: Dict[str, Any],
+        is_outdated: bool = False,
+    ) -> None:
+        lead = Lead(
+            hustle_id=self._ctx.options.hustle_id,
+            stage_id=self._stage_id,
+            slug=self._make_slug(candidate.name),
+            name=candidate.name,
+            primary_phone=normalized_phone or candidate.phone or None,
+            locality=candidate.locality,
+            status="VERIFIED_READY",
+            fit_reasons=[{**proof, "is_outdated": is_outdated}],
+        )
+        self._ctx.db.add(lead)
+        self._ctx.db.commit()
+
+    def save_rejected(self, candidate: Candidate, reason: str, detail: str = "") -> None:
+        lead = Lead(
+            hustle_id=self._ctx.options.hustle_id,
+            stage_id=self._stage_id,
+            slug=self._make_slug(candidate.name),
+            name=candidate.name,
+            primary_phone=candidate.phone or None,
+            locality=candidate.locality,
+            status="REJECTED",
+            archive_reason=f"{reason}: {detail}" if detail else reason,
+        )
+        self._ctx.db.add(lead)
+        self._ctx.db.commit()
+
+
+def _build_discovery_provider(ctx: RunContext, locality: Locality, query: str) -> Any:
+    return _StreamDiscoveryProvider(ctx, locality, query)
+
+
+def _build_llm_client() -> LLMClient:
+    return get_llm_client()
+
+
+def stage_discovery_and_verify(
+    ctx: RunContext,
+    locality: Locality,
+    query: str,
+) -> DiscoveryRunResult:
+    """Delegate discovery + Stage 1/2 verification to DiscoveryEngine."""
+    provider = _build_discovery_provider(ctx, locality, query)
+    llm_client = _build_llm_client()
+    lead_store = _DbLeadStore(ctx)
+    engine = DiscoveryEngine(
+        discovery_provider=provider,
+        web_search_provider=None,
+        llm_client=llm_client,
+        lead_store=lead_store,
+    )
+    return engine.run(
+        locality=locality.label,
+        category=query,
+        target_count=ctx.options.target_count,
+    )
+
+
 __all__ = [
     "stage_discovery",
     "stage_verification",
+    "stage_discovery_and_verify",
     "stage_research",
     "stage_build",
     "stage_recording",

@@ -1,6 +1,4 @@
 import logging
-import os
-import threading
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Union
 
@@ -9,13 +7,14 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.agents import build_cockpit_batch_payload
 from app.autopilot.config import DENTAL_RECORDER_DIR
-from app.autopilot.orchestrator import run_live_autopilot_discovery, sync_verified_links_to_batch_json
+from app.autopilot.recording.link_verifier import sync_verified_links_to_batch_json
 from app.autopilot.runs.job_manager import JobManager
+from app.autopilot.runs.runner import execute_autopilot_run as run_live_autopilot_discovery
 from app.core.exceptions import NotFoundError
 from app.db.session import SessionLocal
 from app.models.entities import Lead, LeadFact, Package, RunLog, Stage
 from app.repositories.hustle_repo import HustleRepository
-from app.services.event_bus import broadcast_sse, emit_terminal_log, get_pipeline_state, is_autopilot_running, set_autopilot_running
+from app.services.event_bus import broadcast_sse, emit_terminal_log, get_pipeline_state, set_autopilot_running
 
 logger = logging.getLogger("personal_os.pipeline_service")
 
@@ -322,15 +321,46 @@ class PipelineService:
                 "run_id": run_log.id,
             }
 
+        if JobManager.get_active_run_id() is not None:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Run #{JobManager.get_active_run_id()} already in progress",
+            )
         _db_assert_no_active_run(db)
-        return DiscoveryService.run_discovery_and_staging(
-            db=db,
-            hustle_id=hustle_id,
+        from app.autopilot.discovery.localities import resolve_locality
+        from app.autopilot.runs.context import RunContext
+        from app.autopilot.runs.stages import stage_discovery_and_verify
+        from app.autopilot.types import RunOptions
+
+        hustle = HustleRepository.get_by_id(db, hustle_id)
+        if not hustle:
+            raise NotFoundError(f"Hustle #{hustle_id} not found")
+
+        loc = resolve_locality(locality)
+        opts = RunOptions(
+            hustle_id=hustle.id,
             target_count=target_count,
-            locality=locality,
+            base_url="",
             testing_mode=testing_mode,
+            locality=locality,
+        )
+        ctx = RunContext(
+            db=db,
+            options=opts,
             log_cb=lambda msg: emit_terminal_log("DISCOVERY", msg),
         )
+        result = stage_discovery_and_verify(
+            ctx=ctx,
+            locality=loc,
+            query=getattr(hustle, "name", None) or "Dentist",
+        )
+        return {
+            "status": "COMPLETED",
+            "stopped_reason": result.stopped_reason,
+            "verified_leads": result.verified_leads,
+            "rejected_count": result.rejected_count,
+            "pages_fetched": result.pages_fetched,
+        }
 
     @classmethod
     def build_batch(
@@ -565,9 +595,8 @@ class PipelineService:
 
     @staticmethod
     def verify_links(db: Session) -> Dict[str, Any]:
-        from app.core.config import get_settings as _get_settings
         from app.autopilot.runs.job_manager import JobManager
-        from app.services.event_bus import set_autopilot_running
+        from app.core.config import get_settings as _get_settings
 
         base_url = _get_settings().DEMO_ENGINE_BASE_URL
         emit_terminal_log("VERIFY-LINKS", f"Starting HTTP 200 verification on {base_url}...")

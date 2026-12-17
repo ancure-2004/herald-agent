@@ -32,30 +32,12 @@ from .config import (
     PROJECTS_ROOT,
     SERVICE_CATALOG,
 )
-from .orchestrator import (
-    build_canonical_clinic_payload,
-    clean_clinic_name,
-    extract_doctor_and_degrees,
-    extract_locality,
-    generate_clean_slug,
-    get_existing_db_identities,
-    google_place_details,
-    google_places_search,
-    load_fallback_candidates_pool,
-    parse_places_opening_hours,
-    playwright_maps_fallback_pool,
-    record_walkthrough_batch,
-    run_live_autopilot_discovery,
-    run_self_check_gate,
-    short_clinic_name,
-    sync_verified_links_to_batch_json,
-    verify_live_demo_links,
-    verify_search_entity_match,
-)
 from .pipelines import (
     DentalPipeline,
     default_dental_pipeline,
 )
+from .recording.link_verifier import sync_verified_links_to_batch_json
+from .runs.runner import execute_autopilot_run as run_live_autopilot_discovery
 
 __all__ = [
     # Config & Constants
