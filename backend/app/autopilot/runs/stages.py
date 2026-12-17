@@ -311,6 +311,12 @@ class _DbLeadStore(LeadStore):
             locality=candidate.locality,
             status="VERIFIED_READY",
             fit_reasons=[{**proof, "is_outdated": is_outdated}],
+            is_test=bool(self._ctx.options.testing_mode),
+            test_run_id=(
+                str(self._ctx.run_log_id)
+                if (self._ctx.options.testing_mode and getattr(self._ctx, "run_log_id", None) is not None)
+                else None
+            ),
         )
         self._ctx.db.add(lead)
         self._ctx.db.commit()
@@ -335,7 +341,13 @@ def _build_discovery_provider(ctx: RunContext, locality: Locality, query: str) -
 
 
 def _build_llm_client() -> LLMClient:
-    return get_llm_client()
+    from app.llm.client import FakeLLMClient, LLMConfigError
+
+    try:
+        return get_llm_client()
+    except LLMConfigError as exc:
+        logger.warning("LLM provider not configured (%s); falling back to FakeLLMClient", exc)
+        return FakeLLMClient()
 
 
 def stage_discovery_and_verify(

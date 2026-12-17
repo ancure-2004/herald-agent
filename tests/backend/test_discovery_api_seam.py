@@ -65,7 +65,7 @@ def test_discovery_api_returns_verified_ready_and_rejected_zero_quarantined(
 
     assert response.status_code == 200
     data = response.json()
-    assert data["status"] == "COMPLETED"
+    assert data["status"] == "succeeded"
     assert len(data.get("verified_leads", [])) >= 1
 
     db_gen = client.app.dependency_overrides[get_db]()

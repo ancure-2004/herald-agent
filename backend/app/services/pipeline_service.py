@@ -9,7 +9,7 @@ from app.agents import build_cockpit_batch_payload
 from app.autopilot.config import DENTAL_RECORDER_DIR
 from app.autopilot.recording.link_verifier import sync_verified_links_to_batch_json
 from app.autopilot.runs.job_manager import JobManager
-from app.autopilot.runs.runner import execute_autopilot_run as run_live_autopilot_discovery
+from app.autopilot import run_live_autopilot_discovery
 from app.core.exceptions import NotFoundError
 from app.db.session import SessionLocal
 from app.models.entities import Lead, LeadFact, Package, RunLog, Stage
@@ -344,18 +344,26 @@ class PipelineService:
             testing_mode=testing_mode,
             locality=locality,
         )
+        rl = RunLog(hustle_id=hustle.id, job_type="discovery", status="running")
+        db.add(rl)
+        db.flush()
+
         ctx = RunContext(
             db=db,
             options=opts,
             log_cb=lambda msg: emit_terminal_log("DISCOVERY", msg),
         )
+        ctx.run_log_id = rl.id
         result = stage_discovery_and_verify(
             ctx=ctx,
             locality=loc,
             query=getattr(hustle, "name", None) or "Dentist",
         )
+        rl.status = "completed"
+        db.commit()
         return {
-            "status": "COMPLETED",
+            "status": "succeeded",
+            "run_id": rl.id,
             "stopped_reason": result.stopped_reason,
             "verified_leads": result.verified_leads,
             "rejected_count": result.rejected_count,

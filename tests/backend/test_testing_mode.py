@@ -5,7 +5,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.autopilot.orchestrator import run_live_autopilot_discovery
+from app.autopilot import run_live_autopilot_discovery
 from app.db.session import Base
 from app.models.entities import Hustle
 

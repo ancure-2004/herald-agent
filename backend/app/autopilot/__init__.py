@@ -5,6 +5,12 @@ Modularized Autopilot engine providing discovery, verification,
 engine adapters, and execution pipelines.
 """
 
+from typing import Any, Callable, Dict, Optional
+
+from sqlalchemy.orm import Session
+
+from app.models import Hustle
+
 from .adapters import (
     BatchRecorderAdapter,
     ClinicEngineAdapter,
@@ -51,10 +57,33 @@ from .recording.walkthrough import record_walkthrough_batch
 from .research.doctor import extract_doctor_and_degrees
 from .research.entity_match import verify_search_entity_match
 from .research.hours import parse_places_opening_hours
-from .runs.runner import execute_autopilot_run as run_live_autopilot_discovery
+from .runs.runner import execute_autopilot_run
+from .types import RunOptions
 from .utils.address import extract_locality
 from .utils.text import clean_clinic_name, generate_clean_slug, short_clinic_name
 from .verification.identity import get_existing_db_identities
+
+
+def run_live_autopilot_discovery(
+    db: Session,
+    hustle: Hustle,
+    target_count: int,
+    base_url: str,
+    log_cb: Optional[Callable[[str], None]] = None,
+    testing_mode: bool = False,
+    locality: Optional[str] = None,
+    stop_after: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Run autopilot discovery and build pipeline using RunOptions."""
+    opts = RunOptions(
+        hustle_id=hustle.id,
+        target_count=target_count,
+        base_url=base_url,
+        testing_mode=testing_mode,
+        locality=locality,
+        stop_after=stop_after,
+    )
+    return execute_autopilot_run(db=db, options=opts, hustle=hustle, log_cb=log_cb)
 
 __all__ = [
     # Config & Constants
