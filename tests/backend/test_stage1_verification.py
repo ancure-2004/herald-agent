@@ -5,6 +5,7 @@ Seam tests for Stage 1 Verification ($0 AI, config-driven).
 from unittest.mock import MagicMock
 
 import httpx
+
 from app.autopilot.settings import AutopilotSettings
 from app.autopilot.types import Candidate
 from app.autopilot.verification.stage1 import Stage1Status, verify_stage1
