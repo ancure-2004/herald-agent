@@ -5,6 +5,7 @@ import os
 
 try:
     from pathlib import Path
+
     from dotenv import load_dotenv
     # Walk up: autopilot/settings.py → autopilot/ → app/ → backend/
     _BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
