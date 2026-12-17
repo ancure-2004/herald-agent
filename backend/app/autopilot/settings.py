@@ -5,6 +5,7 @@ import os
 
 try:
     from pathlib import Path
+
     from dotenv import load_dotenv
     # Walk up: autopilot/settings.py → autopilot/ → app/ → backend/
     _BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
@@ -34,6 +35,14 @@ class AutopilotSettings:
     test_mode_max_target: int = int(os.getenv("TEST_MODE_MAX_TARGET", "10"))
     recorder_timeout_per_clinic_seconds: int = int(os.getenv("RECORDER_TIMEOUT_PER_CLINIC_SECONDS", "180"))
     contact_user_agent: str = os.getenv("CONTACT_USER_AGENT", "Herald-Autopilot/2.0 (contact: info@example.com)")
+    target_niche: str = os.getenv("TARGET_NICHE", "")
+    target_locality: str = os.getenv("TARGET_LOCALITY", "")
+    exclusion_keywords: List[str] = field(
+        default_factory=lambda: [
+            kw.strip().lower() for kw in os.getenv("EXCLUSION_KEYWORDS", "").split(",") if kw.strip()
+        ]
+    )
+    country_mobile_prefix: str = os.getenv("COUNTRY_MOBILE_PREFIX", "")
     google_places_api_key: str = field(
         default_factory=lambda: (
             os.getenv("GOOGLE_PLACES_API_KEY")
