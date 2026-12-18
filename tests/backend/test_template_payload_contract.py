@@ -1,4 +1,5 @@
 import pytest
+
 from app.autopilot.build.payload_contract import (
     FAQItem,
     HallucinationGuardError,
