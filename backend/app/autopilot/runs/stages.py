@@ -13,7 +13,9 @@ from app.autopilot.runs.context import RunContext
 from app.autopilot.runs.stage_build import stage_build
 from app.autopilot.runs.stage_recording import stage_recording
 from app.autopilot.search.base import WebSearchProvider
+from app.autopilot.search.ddgs_provider import DDGSSearchProvider
 from app.autopilot.types import Candidate, ResearchedCandidate, VerifiedCandidate
+from app.autopilot.utils.address import extract_locality
 from app.autopilot.verification.identity import get_existing_db_identities
 from app.autopilot.verification.verifier import verify_single_candidate
 from app.llm.client import LLMClient, get_llm_client
@@ -265,8 +267,9 @@ class _StreamDiscoveryProvider:
 class _DbLeadStore(LeadStore):
     """LeadStore backed by SQLAlchemy Session."""
 
-    def __init__(self, ctx: RunContext) -> None:
+    def __init__(self, ctx: RunContext, default_city: str = "Delhi NCR") -> None:
         self._ctx = ctx
+        self._default_city = default_city
         stage = (
             ctx.db.query(Stage)
             .filter(Stage.hustle_id == ctx.options.hustle_id)
@@ -295,6 +298,13 @@ class _DbLeadStore(LeadStore):
         base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "lead"
         return f"{base[:80]}-{uuid.uuid4().hex[:6]}"
 
+    def _resolve_locality(self, candidate: Candidate) -> str:
+        return (
+            candidate.locality
+            or extract_locality(candidate.address, default_city=self._default_city)
+            or self._default_city
+        )
+
     def save_verified(
         self,
         candidate: Candidate,
@@ -308,7 +318,7 @@ class _DbLeadStore(LeadStore):
             slug=self._make_slug(candidate.name),
             name=candidate.name,
             primary_phone=normalized_phone or candidate.phone or None,
-            locality=candidate.locality,
+            locality=self._resolve_locality(candidate),
             status="VERIFIED_READY",
             fit_reasons=[{**proof, "is_outdated": is_outdated}],
             is_test=bool(self._ctx.options.testing_mode),
@@ -328,7 +338,7 @@ class _DbLeadStore(LeadStore):
             slug=self._make_slug(candidate.name),
             name=candidate.name,
             primary_phone=candidate.phone or None,
-            locality=candidate.locality,
+            locality=self._resolve_locality(candidate),
             status="REJECTED",
             archive_reason=f"{reason}: {detail}" if detail else reason,
         )
@@ -338,6 +348,26 @@ class _DbLeadStore(LeadStore):
 
 def _build_discovery_provider(ctx: RunContext, locality: Locality, query: str) -> Any:
     return _StreamDiscoveryProvider(ctx, locality, query)
+
+
+class _DdgsWebSearchAdapter:
+    """Adapt DDGSSearchProvider (max_results) to DiscoveryEngine's WebSearchProvider (num_results)."""
+
+    def __init__(self, ctx: RunContext) -> None:
+        self._ctx = ctx
+        self._provider = DDGSSearchProvider()
+
+    def search(self, query: str, num_results: int = 5) -> List[Dict[str, Any]]:
+        return self._provider.search(
+            query,
+            max_results=num_results,
+            db=self._ctx.db,
+            testing_mode=self._ctx.options.testing_mode,
+        )
+
+
+def _build_web_search_provider(ctx: RunContext) -> Any:
+    return _DdgsWebSearchAdapter(ctx)
 
 
 def _build_llm_client() -> LLMClient:
@@ -357,11 +387,12 @@ def stage_discovery_and_verify(
 ) -> DiscoveryRunResult:
     """Delegate discovery + Stage 1/2 verification to DiscoveryEngine."""
     provider = _build_discovery_provider(ctx, locality, query)
+    web_search_provider = _build_web_search_provider(ctx)
     llm_client = _build_llm_client()
-    lead_store = _DbLeadStore(ctx)
+    lead_store = _DbLeadStore(ctx, default_city=locality.city)
     engine = DiscoveryEngine(
         discovery_provider=provider,
-        web_search_provider=None,
+        web_search_provider=web_search_provider,
         llm_client=llm_client,
         lead_store=lead_store,
     )
