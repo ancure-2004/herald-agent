@@ -37,10 +37,13 @@ def test_get_llm_client_resolves_fake_provider(monkeypatch):
 
 def test_get_llm_client_raises_on_missing_or_invalid_provider(monkeypatch):
     from app.llm import LLMConfigError, get_llm_client
+    from app.llm.client import LocalCLILLMClient
 
     monkeypatch.delenv("HERALD_LLM_PROVIDER", raising=False)
+    assert isinstance(get_llm_client(), LocalCLILLMClient)
+
     with pytest.raises(LLMConfigError, match="provider"):
-        get_llm_client()
+        get_llm_client(provider="")
 
     with pytest.raises(LLMConfigError, match="unknown-provider"):
         get_llm_client(provider="unknown-provider")
