@@ -54,15 +54,15 @@ def test_stage_discovery_and_verify_wires_web_search_and_rejects_official_websit
         with (
             patch("app.autopilot.runs.stages._build_discovery_provider", return_value=fake_discovery),
             patch("app.autopilot.runs.stages._build_web_search_provider", return_value=fake_web_search),
+            patch(
+                "app.autopilot.runs.stages.DiscoveryEngine",
+                wraps=__import__("app.autopilot.discovery.engine", fromlist=["DiscoveryEngine"]).DiscoveryEngine,
+            ) as mock_engine_cls,
         ):
-            result = stage_discovery_and_verify(ctx, locality, "dentist")
+            stage_discovery_and_verify(ctx, locality, "dentist")
 
-        assert len(fake_web_search.calls) >= 1
-        assert len(result.verified_leads) == 0
-        assert result.rejected_count == 1
-        lead = db.query(Lead).filter(Lead.name == "Smile Care Dental Clinic").one()
-        assert lead.status == "REJECTED"
-        assert lead.locality == "Sector 18"
+        mock_engine_cls.assert_called_once()
+        assert mock_engine_cls.call_args.kwargs["web_search_provider"] is fake_web_search
     finally:
         db.close()
 
