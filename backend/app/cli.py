@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from typing import Any, NoReturn
@@ -289,6 +290,37 @@ def _handle_outbox_send(args: argparse.Namespace) -> dict[str, Any]:
         db.close()
 
 
+def _handle_notify_listen(args: argparse.Namespace) -> dict[str, Any]:
+    app_token = os.environ.get("SLACK_APP_TOKEN", "").strip()
+    bot_token = os.environ.get("SLACK_BOT_TOKEN", "").strip()
+
+    if bool(app_token) != bool(bot_token):
+        raise CLIError(
+            message="Both SLACK_APP_TOKEN and SLACK_BOT_TOKEN must be set (only one is configured).",
+            code="config_error",
+            exit_code=1,
+        )
+
+    if not app_token and not bot_token:
+        from app.notifications import NoOpNotificationChannel
+
+        NoOpNotificationChannel()
+        return {"ok": True, "mode": "noop", "dry_check": bool(args.dry_check), "listening": False}
+
+    from app.notifications import SlackNotificationChannel
+
+    channel_id = os.environ.get("SLACK_CHANNEL_ID", "").strip()
+    channel = SlackNotificationChannel(channel_id=channel_id)
+    if args.dry_check:
+        return {"ok": True, "mode": "slack", "dry_check": True, "listening": False}
+
+    channel.start()
+    try:
+        return {"ok": True, "mode": "slack", "dry_check": False, "listening": True}
+    finally:
+        channel.stop()
+
+
 def _add_json_flag(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--json", action="store_true", help="Emit compact JSON output")
 
@@ -355,6 +387,19 @@ def build_parser() -> _JSONArgumentParser:
 
     # leads
     register_leads_subcommand(subparsers, _add_json_flag)
+
+    # notify
+    notify = subparsers.add_parser("notify", help="Manage notification channel listeners")
+    notify_sub = notify.add_subparsers(dest="subcommand", required=True)
+
+    notify_listen = notify_sub.add_parser("listen", help="Start notification channel listener")
+    notify_listen.add_argument(
+        "--dry-check",
+        action="store_true",
+        help="Validate configuration and report mode without starting Socket Mode",
+    )
+    _add_json_flag(notify_listen)
+    notify_listen.set_defaults(handler=_handle_notify_listen)
 
     return parser
 
