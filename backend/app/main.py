@@ -120,10 +120,29 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     finally:
         db.close()
 
+    import os as _os
+
+    slack_app_token = _os.getenv("SLACK_APP_TOKEN", "").strip()
+    slack_bot_token = _os.getenv("SLACK_BOT_TOKEN", "").strip()
+    notification_channel = None
+    if slack_app_token and slack_bot_token:
+        from app.notifications import SlackNotificationChannel
+
+        notification_channel = SlackNotificationChannel(
+            channel_id=_os.getenv("SLACK_CHANNEL_ID", "").strip()
+        )
+        notification_channel.start()
+        app.state.notification_channel = notification_channel
+        logger.info("SlackNotificationChannel started via Socket Mode.")
+
     emit_terminal_log("SYSTEM", f"{settings.PROJECT_NAME} initialized. Layered backend ready.")
     logger.info("Application startup completed successfully.")
 
     yield
+
+    if notification_channel is not None:
+        notification_channel.stop()
+        logger.info("SlackNotificationChannel stopped.")
 
     if app_engine is not engine:
         app_engine.dispose()
