@@ -30,6 +30,8 @@ _RATING_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+_REVIEW_QUOTE_PATTERN = re.compile(r'["“”]')
+
 
 class PayloadLintError(ValueError):
     """Raised when a TemplatePayload fails the deterministic richness linter."""
@@ -62,6 +64,7 @@ class LLMTemplateCopy(BaseModel):
     services: list[ServiceItem] = Field(default_factory=list)
     faqs: list[FAQItem] = Field(default_factory=list)
     trust_points: list[str] = Field(default_factory=list)
+    patient_highlights: list[str] = Field(default_factory=list)
 
 
 class TemplatePayload(BaseModel):
@@ -84,6 +87,7 @@ class TemplatePayload(BaseModel):
     services: list[ServiceItem]
     faqs: list[FAQItem]
     trust_points: list[str]
+    patient_highlights: list[str] = Field(default_factory=list)
 
 
 def _word_count(text: str) -> int:
@@ -104,6 +108,8 @@ def _iter_copy_texts(payload: TemplatePayload) -> list[tuple[str, str]]:
         items.append((f"faqs[{idx}].answer", faq.answer))
     for idx, point in enumerate(payload.trust_points):
         items.append((f"trust_points[{idx}]", point))
+    for idx, highlight in enumerate(payload.patient_highlights):
+        items.append((f"patient_highlights[{idx}]", highlight))
     return items
 
 
@@ -135,6 +141,12 @@ def lint_template_payload(payload: TemplatePayload) -> list[str]:
     for idx, point in enumerate(payload.trust_points):
         if _word_count(point) < 3:
             errors.append(f"trust_points[{idx}] must have at least 3 words.")
+
+    if len(payload.patient_highlights) < 3:
+        errors.append(f"patient_highlights must contain at least 3 items (got {len(payload.patient_highlights)}).")
+    for idx, highlight in enumerate(payload.patient_highlights):
+        if _word_count(highlight) < 3:
+            errors.append(f"patient_highlights[{idx}] must have at least 3 words.")
 
     for field_name, text in _iter_copy_texts(payload):
         lowered = text.lower().strip()
@@ -188,13 +200,20 @@ def verify_no_hallucinations(payload: TemplatePayload, facts: ClinicResearchFact
                     f"Hallucination guard rejected unverified rating '{rating_match}' in {field_name}."
                 )
 
+    for idx, highlight in enumerate(payload.patient_highlights):
+        if _REVIEW_QUOTE_PATTERN.search(highlight):
+            raise HallucinationGuardError(
+                f"Hallucination guard rejected individual review quote in patient_highlights[{idx}]."
+            )
+
 
 def _build_prompt(facts: ClinicResearchFacts, lint_errors: list[str] | None = None) -> str:
     base = (
         f"Generate website copy for dental clinic '{facts.name}' in '{facts.locality}'. "
         f"Verified services: {', '.join(facts.services) if facts.services else 'general dentistry'}. "
         "Include hero_headline, hero_subheadline, about_story (20+ words), 4-6 services with descriptions, "
-        "3+ FAQs, and 3+ trust_points. Never invent doctor degrees, ratings, or contact info."
+        "3+ FAQs, 3+ trust_points, and 3+ general patient_highlights ('What Patients Appreciate', "
+        "no individual review quotes). Never invent doctor degrees, ratings, or contact info."
     )
     if lint_errors:
         joined = "; ".join(lint_errors)
@@ -225,6 +244,7 @@ def _hydrate_payload(
         services=list(copy.services),
         faqs=list(copy.faqs),
         trust_points=list(copy.trust_points),
+        patient_highlights=list(copy.patient_highlights),
     )
 
 
