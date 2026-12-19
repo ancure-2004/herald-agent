@@ -125,3 +125,30 @@ def test_search_raises_on_connection_error():
         provider = SearXNGSearchProvider()
         with pytest.raises(SearchUnavailable):
             provider.search("dental clinic Noida")
+
+
+def test_session_mounts_settings_with_json_and_cleans_up_temp_file():
+    import os
+
+    ok_proc = MagicMock(returncode=0)
+    ready_resp = MagicMock(status_code=200)
+    mounted_path = None
+
+    with (
+        patch("app.autopilot.search.searxng_provider.subprocess.run", return_value=ok_proc) as mock_run,
+        patch("app.autopilot.search.searxng_provider.httpx.get", return_value=ready_resp),
+    ):
+        with SearXNGSession(container_name="test-searxng", ready_timeout=2.0):
+            run_cmd = mock_run.call_args_list[0].args[0]
+            assert "-v" in run_cmd
+            mount_spec = run_cmd[run_cmd.index("-v") + 1]
+            assert mount_spec.endswith(":/etc/searxng/settings.yml:ro")
+            mounted_path = mount_spec.split(":", 1)[0]
+            assert os.path.exists(mounted_path)
+            with open(mounted_path, "r", encoding="utf-8") as fh:
+                content = fh.read()
+            assert "json" in content
+            assert "limiter: false" in content
+
+    assert mounted_path is not None
+    assert not os.path.exists(mounted_path)

@@ -1,5 +1,7 @@
 import logging
+import os
 import subprocess
+import tempfile
 import time
 from typing import Any, Dict, List, Optional
 
@@ -12,6 +14,17 @@ logger = logging.getLogger("personal_os.autopilot.search.searxng")
 DEFAULT_BASE_URL = "http://localhost:8080"
 DEFAULT_CONTAINER_NAME = "herald-searxng"
 DEFAULT_IMAGE = "searxng/searxng"
+
+_SEARXNG_SETTINGS_YAML = (
+    "use_default_settings: true\n"
+    "server:\n"
+    '  secret_key: "herald-local-searxng-secret"\n'
+    "  limiter: false\n"
+    "search:\n"
+    "  formats:\n"
+    "    - html\n"
+    "    - json\n"
+)
 
 
 class SearXNGSession:
@@ -37,8 +50,28 @@ class SearXNGSession:
         self.ready_timeout = ready_timeout
         self.poll_interval = poll_interval
         self._started = False
+        self._settings_path: Optional[str] = None
+
+    def _cleanup_settings_file(self) -> None:
+        if self._settings_path:
+            try:
+                os.remove(self._settings_path)
+            except FileNotFoundError:
+                pass
+            self._settings_path = None
 
     def __enter__(self) -> "SearXNGSession":
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            prefix="herald-searxng-",
+            suffix=".yml",
+            delete=False,
+            encoding="utf-8",
+        ) as fh:
+            fh.write(_SEARXNG_SETTINGS_YAML)
+            self._settings_path = fh.name
+        os.chmod(self._settings_path, 0o644)
+
         cmd = [
             "docker",
             "run",
@@ -48,14 +81,18 @@ class SearXNGSession:
             self.container_name,
             "-p",
             f"{self.port}:8080",
+            "-v",
+            f"{self._settings_path}:/etc/searxng/settings.yml:ro",
             self.image,
         ]
         try:
             proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
         except Exception as exc:
+            self._cleanup_settings_file()
             raise SearchUnavailable(f"Failed to start SearXNG container: {exc}") from exc
 
         if proc.returncode != 0:
+            self._cleanup_settings_file()
             raise SearchUnavailable(
                 f"Docker failed to start SearXNG container (exit {proc.returncode}): {proc.stderr}".strip()
             )
@@ -97,6 +134,8 @@ class SearXNGSession:
             )
         except Exception as exc:
             logger.warning("Failed to remove SearXNG container '%s': %s", self.container_name, exc)
+        finally:
+            self._cleanup_settings_file()
 
 
 class SearXNGSearchProvider:
