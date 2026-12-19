@@ -8,6 +8,7 @@ import sys
 from datetime import datetime, timezone
 from typing import Any, NoReturn
 
+from app.cli_leads import register_leads_subcommand
 from app.db.session import Base, SessionLocal, engine
 from app.models.entities import Lead, OutboxItem, Package, RunLog
 from app.outbox.dispatcher import OutboxDispatcher
@@ -351,6 +352,9 @@ def build_parser() -> _JSONArgumentParser:
     outbox_send.add_argument("--id", type=int, default=None, help="Specific outbox item ID")
     _add_json_flag(outbox_send)
     outbox_send.set_defaults(handler=_handle_outbox_send)
+
+    # leads
+    register_leads_subcommand(subparsers, _add_json_flag)
 
     return parser
 
