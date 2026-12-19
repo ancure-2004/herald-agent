@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from typing import Any, TypeVar
 
+from pydantic import BaseModel
+
 from app.autopilot.research.agent import ExtractedClinicFacts
 from app.autopilot.research.engine import ResearchEngine
-from pydantic import BaseModel
 
 T = TypeVar("T", bound=BaseModel)
 
