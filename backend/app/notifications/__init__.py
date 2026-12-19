@@ -7,6 +7,7 @@ from .channel import (
     NoOpNotificationChannel,
     NotificationChannel,
 )
+from .slack_channel import SlackNotificationChannel
 
 __all__ = [
     "ApprovalAction",
@@ -14,4 +15,5 @@ __all__ = [
     "BatchSummary",
     "NoOpNotificationChannel",
     "NotificationChannel",
+    "SlackNotificationChannel",
 ]
