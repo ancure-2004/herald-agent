@@ -26,7 +26,7 @@ class CLIError(Exception):
 class _JSONArgumentParser(argparse.ArgumentParser):
     """ArgumentParser that raises CLIError instead of printing plain-text usage errors."""
 
-    def error(self, message: str) -> NoReturn:  # type: ignore[override]
+    def error(self, message: str) -> NoReturn:
         raise CLIError(message=message, code="invalid_arguments", exit_code=2)
 
 
