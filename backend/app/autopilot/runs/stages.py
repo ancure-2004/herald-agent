@@ -12,8 +12,9 @@ from app.autopilot.research.hours import parse_places_opening_hours
 from app.autopilot.runs.context import RunContext
 from app.autopilot.runs.stage_build import stage_build
 from app.autopilot.runs.stage_recording import stage_recording
-from app.autopilot.search.base import WebSearchProvider
+from app.autopilot.search.base import SearchUnavailable, WebSearchProvider
 from app.autopilot.search.ddgs_provider import DDGSSearchProvider
+from app.autopilot.search.searxng_provider import SearXNGSearchProvider, SearXNGSession
 from app.autopilot.types import Candidate, ResearchedCandidate, VerifiedCandidate
 from app.autopilot.utils.address import extract_locality
 from app.autopilot.verification.identity import get_existing_db_identities
@@ -366,8 +367,23 @@ class _DdgsWebSearchAdapter:
         )
 
 
+class _SearXNGWebSearchAdapter:
+    """Use SearXNGSearchProvider as primary WebSearchProvider, falling back to DDGSSearchProvider on SearchUnavailable."""
+
+    def __init__(self, ctx: RunContext) -> None:
+        self._primary = SearXNGSearchProvider()
+        self._fallback = _DdgsWebSearchAdapter(ctx)
+
+    def search(self, query: str, num_results: int = 5) -> List[Dict[str, Any]]:
+        try:
+            return self._primary.search(query, num_results=num_results)
+        except SearchUnavailable as exc:
+            logger.warning("SearXNG unavailable (%s); falling back to DDGSSearchProvider", exc)
+            return self._fallback.search(query, num_results=num_results)
+
+
 def _build_web_search_provider(ctx: RunContext) -> Any:
-    return _DdgsWebSearchAdapter(ctx)
+    return _SearXNGWebSearchAdapter(ctx)
 
 
 def _build_llm_client() -> LLMClient:
@@ -387,20 +403,34 @@ def stage_discovery_and_verify(
 ) -> DiscoveryRunResult:
     """Delegate discovery + Stage 1/2 verification to DiscoveryEngine."""
     provider = _build_discovery_provider(ctx, locality, query)
-    web_search_provider = _build_web_search_provider(ctx)
     llm_client = _build_llm_client()
     lead_store = _DbLeadStore(ctx, default_city=locality.city)
-    engine = DiscoveryEngine(
-        discovery_provider=provider,
-        web_search_provider=web_search_provider,
-        llm_client=llm_client,
-        lead_store=lead_store,
-    )
-    return engine.run(
-        locality=locality.label,
-        category=query,
-        target_count=ctx.options.target_count,
-    )
+
+    def _run_with_search(web_search_provider: Any) -> DiscoveryRunResult:
+        engine = DiscoveryEngine(
+            discovery_provider=provider,
+            web_search_provider=web_search_provider,
+            llm_client=llm_client,
+            lead_store=lead_store,
+        )
+        return engine.run(
+            locality=locality.label,
+            category=query,
+            target_count=ctx.options.target_count,
+        )
+
+    session = SearXNGSession()
+    entered = None
+    try:
+        entered = session.__enter__()
+    except SearchUnavailable as exc:
+        logger.warning("SearXNG session unavailable (%s); falling back to DDGSSearchProvider", exc)
+
+    try:
+        return _run_with_search(_build_web_search_provider(ctx))
+    finally:
+        if entered is session:
+            session.__exit__(None, None, None)
 
 
 __all__ = [
