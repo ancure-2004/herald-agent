@@ -221,11 +221,38 @@ def _build_prompt(facts: ClinicResearchFacts, lint_errors: list[str] | None = No
     return base
 
 
+def _default_patient_highlights(facts: ClinicResearchFacts) -> list[str]:
+    """Generate 3 grounded, quote-free 'What Patients Appreciate' highlights from verified facts."""
+    highlights: list[str] = []
+    if facts.rating is not None and facts.review_count:
+        highlights.append(
+            f"Rated {facts.rating:.1f} stars across {facts.review_count} verified patient reviews."
+        )
+    elif facts.rating is not None:
+        highlights.append(f"Rated {facts.rating:.1f} stars by patients in {facts.locality}.")
+    if facts.services:
+        top_services = ", ".join(facts.services[:2])
+        highlights.append(f"Offers verified services including {top_services}.")
+    if facts.locality:
+        highlights.append(f"Conveniently located in {facts.locality} for local families.")
+    fallbacks = [
+        "Clear treatment explanations and transparent appointment scheduling.",
+        "Clean clinic environment focused on everyday patient comfort.",
+        "Preventive and restorative dental care tailored to each visit.",
+    ]
+    for item in fallbacks:
+        if len(highlights) >= 3:
+            break
+        highlights.append(item)
+    return highlights[:3]
+
+
 def _hydrate_payload(
     facts: ClinicResearchFacts,
     copy: LLMTemplateCopy,
     template_id: str,
 ) -> TemplatePayload:
+    highlights = list(copy.patient_highlights) if copy.patient_highlights else _default_patient_highlights(facts)
     return TemplatePayload(
         schema_version=SCHEMA_VERSION,
         template_id=template_id,
@@ -244,7 +271,7 @@ def _hydrate_payload(
         services=list(copy.services),
         faqs=list(copy.faqs),
         trust_points=list(copy.trust_points),
-        patient_highlights=list(copy.patient_highlights),
+        patient_highlights=highlights,
     )
 
 

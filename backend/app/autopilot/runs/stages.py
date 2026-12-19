@@ -420,16 +420,17 @@ def stage_discovery_and_verify(
         )
 
     session = SearXNGSession()
+    entered = None
     try:
         entered = session.__enter__()
     except SearchUnavailable as exc:
         logger.warning("SearXNG session unavailable (%s); falling back to DDGSSearchProvider", exc)
-        return _run_with_search(_DdgsWebSearchAdapter(ctx))
 
     try:
         return _run_with_search(_build_web_search_provider(ctx))
     finally:
-        session.__exit__(None, None, None) if entered is session else None
+        if entered is session:
+            session.__exit__(None, None, None)
 
 
 __all__ = [
