@@ -7,9 +7,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Protocol, runtime_checkable
 
+from app.autopilot.research.agent import GuardedResearchAgent
 from app.autopilot.research.doctor import extract_doctor_and_degrees
 from app.autopilot.research.entity_match import verify_search_entity_match
 from app.autopilot.research.hours import parse_places_opening_hours
+from app.llm.client import LLMClient
 
 KNOWN_SERVICES: tuple[str, ...] = (
     "Root Canal",
@@ -93,9 +95,11 @@ class ResearchEngine:
         self,
         search_provider: Optional[WebSearchProvider] = None,
         places_provider: Optional[PlacesProvider] = None,
+        llm_client: Optional[LLMClient] = None,
     ) -> None:
         self.search_provider = search_provider
         self.places_provider = places_provider
+        self.llm_client = llm_client
 
     def research_clinic(
         self,
@@ -140,6 +144,28 @@ class ResearchEngine:
             verified_degrees = degrees
 
         services = _extract_verified_services(name, locality, resolved_phone, organic_results)
+
+        missing_doctor = not verified_doctor
+        missing_services = not services
+        if (
+            (missing_doctor or missing_services)
+            and self.llm_client is not None
+            and self.search_provider is not None
+        ):
+            agent = GuardedResearchAgent(self.search_provider, self.llm_client)
+            recovered = agent.research_missing_facts(
+                clinic_name=name,
+                locality=locality,
+                phone=resolved_phone,
+                missing_doctor=missing_doctor,
+                missing_services=missing_services,
+            )
+            if missing_doctor and recovered.doctor_name:
+                verified_doctor = recovered.doctor_name
+                verified_degrees = recovered.degrees or verified_degrees
+                doc_source = "Guarded Research Agent"
+            if missing_services and recovered.services:
+                services = recovered.services
 
         missing_fields: List[str] = []
         if not resolved_phone:
