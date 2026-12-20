@@ -6,9 +6,64 @@ for dental clinic prospects based on clinic details and demo URLs.
 """
 
 import re
+import urllib.request
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any, Dict, Optional
 
+from pydantic import BaseModel
+
 from app.core.config import get_settings
+from app.llm.client import LLMClient
+
+_PLACEHOLDER_PATTERN = re.compile(r"\{\{[^}]*\}\}|\{[^}]*\}")
+
+
+class PolishedOutreach(BaseModel):
+    """Structured LLM polish response for WhatsApp outreach copy."""
+
+    text_hook: str
+    video_caption: str
+
+
+@dataclass(frozen=True)
+class OutreachAuditResult:
+    """Outcome of fail-closed outreach message audit."""
+
+    passed: bool
+    reasons: tuple[str, ...] = ()
+
+
+def _default_url_checker(url: str) -> bool:
+    """Check whether a preview URL returns an HTTP 2xx/3xx response."""
+    req = urllib.request.Request(url, method="HEAD")
+    with urllib.request.urlopen(req, timeout=5.0) as resp:
+        return 200 <= resp.status < 400
+
+
+def audit_outreach_message(
+    body: str,
+    preview_url: str | None = None,
+    url_checker: Callable[[str], bool] | None = None,
+) -> OutreachAuditResult:
+    """Audit outreach copy for broken placeholders and verified live preview URL."""
+    reasons: list[str] = []
+
+    if not body or not body.strip():
+        reasons.append("empty_body")
+    elif _PLACEHOLDER_PATTERN.search(body):
+        reasons.append("broken_placeholder")
+
+    if preview_url:
+        checker = url_checker or _default_url_checker
+        try:
+            is_live = bool(checker(preview_url))
+        except Exception:
+            is_live = False
+        if not is_live:
+            reasons.append("preview_url_not_live")
+
+    return OutreachAuditResult(passed=not reasons, reasons=tuple(reasons))
 
 
 def get_clean_salutation(doc_name: Optional[str]) -> str:
@@ -68,8 +123,16 @@ def format_clinic_context(clinic: Dict[str, Any], base_url: Optional[str] = None
     }
 
 
-def generate_whatsapp_pitch(clinic: Dict[str, Any], base_url: Optional[str] = None) -> Dict[str, str]:
-    """Generates 2-part WhatsApp pitch (text hook + video/links caption)."""
+def generate_whatsapp_pitch(
+    clinic: Dict[str, Any],
+    base_url: Optional[str] = None,
+    llm_client: Optional[LLMClient] = None,
+) -> Dict[str, str]:
+    """Generates 2-part WhatsApp pitch (text hook + video/links caption).
+
+    Uses deterministic template copy first and optionally polishes it via
+    ``llm_client``, falling back cleanly to the template on any failure.
+    """
     c = format_clinic_context(clinic, base_url)
     rating_line = ""
     if c["rating"]:
@@ -92,6 +155,21 @@ def generate_whatsapp_pitch(clinic: Dict[str, Any], base_url: Optional[str] = No
         f"Inme se jo bhi design aapko sabse best lage, hum aapke clinic ke liye wahi finalize kar denge.\n\n"
         f"Aapko inme se kaun sa design sabse accha laga?"
     )
+
+    if llm_client is not None:
+        prompt = (
+            f"Polish the following WhatsApp outreach message for {c['name']} ({c['loc']}). "
+            "Preserve all facts, tone, and preview URLs. Do not add placeholders.\n\n"
+            f"TEXT HOOK:\n{hook}\n\n"
+            f"VIDEO CAPTION:\n{caption}"
+        )
+        try:
+            polished = llm_client.generate_structured(prompt=prompt, response_model=PolishedOutreach)
+            if polished.text_hook.strip() and polished.video_caption.strip():
+                hook = polished.text_hook
+                caption = polished.video_caption
+        except Exception:
+            pass
 
     return {
         "channel": "WhatsApp",
