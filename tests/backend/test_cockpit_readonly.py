@@ -103,3 +103,49 @@ def test_cockpit_get_endpoints_are_readonly_on_fresh_db(tmp_path):
     finally:
         app.dependency_overrides.clear()
         engine.dispose()
+
+
+def test_cockpit_batch_get_is_readonly_with_unbatched_lead(tmp_path):
+    from app.models.entities import Hustle, Lead, Stage
+
+    client, app, engine, db_path = _make_fresh_app_client(tmp_path)
+    try:
+        from app.db.session import get_db
+
+        session_gen = app.dependency_overrides[get_db]()
+        db = next(session_gen)
+        try:
+            hustle = Hustle(id=1, name="Test Hustle", slug="test-hustle")
+            stage = Stage(id=1, hustle_id=1, name="Discovered", slug="discovered")
+            lead = Lead(
+                hustle_id=1,
+                stage_id=1,
+                name="Unbatched Clinic",
+                slug="unbatched-clinic",
+                status="NEW",
+                custom_fields={},
+            )
+            db.add_all([hustle, stage, lead])
+            db.commit()
+        finally:
+            db.close()
+
+        before_counts = _snapshot_row_counts(db_path)
+        before_changes = _get_total_changes(engine)
+
+        resp_batch = client.get("/api/batch?hustle_id=1")
+        assert resp_batch.status_code == 200
+        assert isinstance(resp_batch.json(), dict)
+
+        after_counts = _snapshot_row_counts(db_path)
+        after_changes = _get_total_changes(engine)
+
+        assert after_changes == before_changes, (
+            f"SQLite total_changes increased from {before_changes} to {after_changes}"
+        )
+        assert after_counts == before_counts, (
+            f"Row counts changed: before={before_counts}, after={after_counts}"
+        )
+    finally:
+        app.dependency_overrides.clear()
+        engine.dispose()

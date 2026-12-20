@@ -512,6 +512,7 @@ def ensure_hustle_lead_batches(
     db: Session,
     hustle_id: int = 1,
     force_rebatch: bool = False,
+    persist: bool = True,
 ) -> Dict[str, Any]:
     """
     Zero-migration auto-batching helper.  Assigns every non-archived lead for
@@ -668,7 +669,7 @@ def ensure_hustle_lead_batches(
                 any_updated = True
                 act_slot += 1
 
-    if any_updated:
+    if any_updated and persist:
         db.commit()
 
     # Build summary per batch
@@ -786,8 +787,8 @@ def build_cockpit_batch_payload(db: Session, hustle_id: int = 1, batch_id: Optio
     """
     base_url = os.getenv("DEMO_ENGINE_BASE_URL", "http://localhost:3001")
 
-    # Ensure all leads have batch assignments; get active batch meta
-    batch_meta = ensure_hustle_lead_batches(db, hustle_id)
+    # Compute batch assignments in memory without mutating the DB during GET.
+    batch_meta = ensure_hustle_lead_batches(db, hustle_id, persist=False)
     valid_batch_ids = {b["batch_id"] for b in batch_meta["batches"]}
     saved_batch_id = None
     if not batch_id:
