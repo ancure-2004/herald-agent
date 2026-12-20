@@ -1,4 +1,3 @@
-from app.utils.safety import normalize_phone
 """
 Phase 3 Specialized Sub-Agents & Outreach Bridge (`agents.py`)
 --------------------------------------------------------------
@@ -11,11 +10,8 @@ Implements the 3 specialized pipeline agents:
 import asyncio
 import json
 import os
-import shutil
 import subprocess
 import time
-import urllib.parse
-import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -23,6 +19,8 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 import httpx
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.orm.attributes import flag_modified
+
+from app.utils.safety import normalize_phone
 
 from .autopilot import (
     BATCH_RECORDER_DIR,
@@ -729,7 +727,7 @@ def ensure_hustle_lead_batches(
                 fup_dt = lead.next_followup_at if lead.next_followup_at.tzinfo else lead.next_followup_at.replace(tzinfo=timezone.utc)
             elif lead.next_action_due_at:
                 fup_dt = lead.next_action_due_at if lead.next_action_due_at.tzinfo else lead.next_action_due_at.replace(tzinfo=timezone.utc)
-            
+
             if fup_dt:
                 if fup_dt < today_start:
                     batch_map[bid]["followup_overdue"] += 1
