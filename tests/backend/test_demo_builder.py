@@ -15,6 +15,7 @@ from app.autopilot.build import (
     LinkVerifierAdapter,
     WalkthroughRecorderAdapter,
 )
+from app.autopilot.recording.video_verifier import VideoVerificationResult
 from app.db.session import Base
 from app.models.entities import Hustle, Lead, Package, Stage
 
@@ -144,6 +145,14 @@ def test_build_for_lead_happy_path_reaches_demo_ready(db_session) -> None:
         demo_engine=engine,
         link_verifier=verifier,
         walkthrough_recorder=recorder,
+        video_verifier=lambda _path: VideoVerificationResult(
+            ok=True,
+            codec="h264",
+            width=720,
+            height=1280,
+            duration_seconds=12.0,
+            size_bytes=1024 * 1024,
+        ),
     )
     result = builder.build_for_lead(db_session, lead, hustle=hustle)
 
@@ -174,6 +183,14 @@ def test_recording_exception_preserves_preview_urls(db_session) -> None:
         demo_engine=engine,
         link_verifier=verifier,
         walkthrough_recorder=recorder,
+        video_verifier=lambda _path: VideoVerificationResult(
+            ok=True,
+            codec="h264",
+            width=720,
+            height=1280,
+            duration_seconds=12.0,
+            size_bytes=1024 * 1024,
+        ),
     )
     result = builder.build_for_lead(db_session, lead, hustle=hustle)
 
@@ -201,6 +218,14 @@ def test_recording_empty_path_preserves_preview_urls(db_session) -> None:
         demo_engine=engine,
         link_verifier=verifier,
         walkthrough_recorder=recorder,
+        video_verifier=lambda _path: VideoVerificationResult(
+            ok=True,
+            codec="h264",
+            width=720,
+            height=1280,
+            duration_seconds=12.0,
+            size_bytes=1024 * 1024,
+        ),
     )
     result = builder.build_for_lead(db_session, lead, hustle=hustle)
 
@@ -239,6 +264,14 @@ def test_failed_self_check_never_marks_demo_ready(db_session) -> None:
         demo_engine=engine,
         link_verifier=verifier,
         walkthrough_recorder=recorder,
+        video_verifier=lambda _path: VideoVerificationResult(
+            ok=True,
+            codec="h264",
+            width=720,
+            height=1280,
+            duration_seconds=12.0,
+            size_bytes=1024 * 1024,
+        ),
     )
     result = builder.build_for_lead(db_session, lead, hustle=hustle)
 
@@ -268,6 +301,14 @@ def test_failed_link_verification_never_marks_demo_ready(db_session) -> None:
         demo_engine=engine,
         link_verifier=verifier,
         walkthrough_recorder=recorder,
+        video_verifier=lambda _path: VideoVerificationResult(
+            ok=True,
+            codec="h264",
+            width=720,
+            height=1280,
+            duration_seconds=12.0,
+            size_bytes=1024 * 1024,
+        ),
     )
     result = builder.build_for_lead(db_session, lead, hustle=hustle)
 
