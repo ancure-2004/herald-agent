@@ -5,7 +5,10 @@ from sqlalchemy.orm import Session
 from .models import (
     AvailabilityDay,
     Hustle,
+    Lead,
     Objection,
+    OutboxItem,
+    RunLog,
     SmartView,
     Stage,
 )
@@ -13,7 +16,7 @@ from .models import (
 
 def seed_initial_data(db: Session, include_demo_leads: bool = False) -> Hustle:
     """Seeds the Dental Clinics hustle, stages, smart views, and objection library.
-    
+
     All fake/seed clinics have been removed so startup never re-seeds fake data.
     """
     existing = db.query(Hustle).filter(Hustle.slug == "dental-clinics").first()
@@ -190,3 +193,186 @@ def seed_initial_data(db: Session, include_demo_leads: bool = False) -> Hustle:
     db.commit()
     db.refresh(dental)
     return dental
+
+
+_VERIFIER_RUN_ID = "verifier-seed"
+_VERIFIER_JOB_TYPE = "verifier_seed_discovery"
+
+_VERIFIER_LEADS = [
+    {
+        "slug": "verifier-apex-dental-south-ex",
+        "name": "Apex Dental Care",
+        "doctor_name": "Dr. Rohan Mehta",
+        "locality": "South Extension",
+        "city": "Delhi NCR",
+        "primary_phone": "+919810000101",
+        "stage_slug": "discovered",
+        "status": "VERIFIED_READY",
+        "fit_score": 82,
+        "intent_score": 10,
+        "next_action": "Run demo build generation",
+        "due_hours": 4,
+    },
+    {
+        "slug": "verifier-bright-smile-gk",
+        "name": "Bright Smile Studio",
+        "doctor_name": "Dr. Ananya Kapoor",
+        "locality": "Greater Kailash",
+        "city": "Delhi NCR",
+        "primary_phone": "+919810000102",
+        "stage_slug": "package_ready",
+        "status": "VERIFIED_READY",
+        "fit_score": 88,
+        "intent_score": 25,
+        "next_action": "Review demo package and approve outreach",
+        "due_hours": 2,
+    },
+    {
+        "slug": "verifier-crest-implants-lajpat",
+        "name": "Crest Implant Clinic",
+        "doctor_name": "Dr. Vikram Nair",
+        "locality": "Lajpat Nagar",
+        "city": "Delhi NCR",
+        "primary_phone": "+919810000103",
+        "stage_slug": "queued",
+        "status": "VERIFIED_READY",
+        "fit_score": 91,
+        "intent_score": 35,
+        "next_action": "Dispatch approved WhatsApp pitch",
+        "due_hours": 1,
+    },
+    {
+        "slug": "verifier-pearl-ortho-hauz-khas",
+        "name": "Pearl Orthodontics",
+        "doctor_name": "Dr. Meera Iyer",
+        "locality": "Hauz Khas",
+        "city": "Delhi NCR",
+        "primary_phone": "+919810000104",
+        "stage_slug": "contacted",
+        "status": "VERIFIED_READY",
+        "fit_score": 85,
+        "intent_score": 45,
+        "next_action": "Send day-3 design preference follow-up",
+        "due_hours": 48,
+    },
+    {
+        "slug": "verifier-crown-dental-defence-colony",
+        "name": "Crown Dental Centre",
+        "doctor_name": "Dr. Kabir Sharma",
+        "locality": "Defence Colony",
+        "city": "Delhi NCR",
+        "primary_phone": "+919810000105",
+        "stage_slug": "replied",
+        "status": "VERIFIED_READY",
+        "fit_score": 94,
+        "intent_score": 72,
+        "next_action": "Confirm discovery call slot",
+        "due_hours": 6,
+    },
+]
+
+_VERIFIER_OUTBOX = [
+    {
+        "unique_key": "verifier-outbox-bright-smile-initial",
+        "lead_slug": "verifier-bright-smile-gk",
+        "channel": "whatsapp",
+        "status": "pending_approval",
+        "text": "Hi Dr. Ananya, we built 3 mobile-ready website previews for Bright Smile Studio. Want to take a look?",
+    },
+    {
+        "unique_key": "verifier-outbox-crest-implants-initial",
+        "lead_slug": "verifier-crest-implants-lajpat",
+        "channel": "whatsapp",
+        "status": "approved",
+        "text": "Hi Dr. Vikram, here are the custom demo links and walkthrough video for Crest Implant Clinic.",
+    },
+]
+
+
+def seed_verifier_data(db: Session) -> dict[str, int]:
+    """Seeds deterministic, idempotent Leads, Outbox items, and cockpit RunLog data for Verifier UI journeys."""
+    hustle = seed_initial_data(db)
+    now = datetime.now(timezone.utc)
+
+    stages_by_slug = {
+        stage.slug: stage
+        for stage in db.query(Stage).filter(Stage.hustle_id == hustle.id).all()
+    }
+
+    leads_by_slug: dict[str, Lead] = {}
+    for spec in _VERIFIER_LEADS:
+        lead = db.query(Lead).filter(Lead.slug == spec["slug"]).first()
+        if not lead:
+            stage = stages_by_slug[spec["stage_slug"]]
+            lead = Lead(
+                hustle_id=hustle.id,
+                stage_id=stage.id,
+                slug=spec["slug"],
+                name=spec["name"],
+                doctor_name=spec["doctor_name"],
+                locality=spec["locality"],
+                city=spec["city"],
+                primary_phone=spec["primary_phone"],
+                phones=[spec["primary_phone"]],
+                preferred_channel="whatsapp",
+                status=spec["status"],
+                fit_score=spec["fit_score"],
+                intent_score=spec["intent_score"],
+                next_action=spec["next_action"],
+                next_action_due_at=now + timedelta(hours=spec["due_hours"]),
+                deal_value_inr=15000,
+                is_test=True,
+                test_run_id=_VERIFIER_RUN_ID,
+            )
+            db.add(lead)
+            db.flush()
+        leads_by_slug[spec["slug"]] = lead
+
+    for item_spec in _VERIFIER_OUTBOX:
+        existing_item = (
+            db.query(OutboxItem)
+            .filter(OutboxItem.unique_key == item_spec["unique_key"])
+            .first()
+        )
+        if not existing_item:
+            lead = leads_by_slug[item_spec["lead_slug"]]
+            db.add(
+                OutboxItem(
+                    lead_id=lead.id,
+                    hustle_id=hustle.id,
+                    channel=item_spec["channel"],
+                    text=item_spec["text"],
+                    unique_key=item_spec["unique_key"],
+                    status=item_spec["status"],
+                    scheduled_for=now,
+                )
+            )
+
+    existing_run = (
+        db.query(RunLog)
+        .filter(RunLog.job_type == _VERIFIER_JOB_TYPE)
+        .first()
+    )
+    if not existing_run:
+        db.add(
+            RunLog(
+                hustle_id=hustle.id,
+                job_type=_VERIFIER_JOB_TYPE,
+                status="succeeded",
+                count_found=8,
+                count_passed=5,
+                count_dropped=3,
+                drop_reasons={"has_website": 2, "invalid_phone": 1},
+                trace_logs=[{"step": "verifier_seed", "message": "Seeded deterministic Verifier run log."}],
+                started_at=now - timedelta(minutes=10),
+                finished_at=now - timedelta(minutes=9),
+            )
+        )
+
+    db.commit()
+
+    return {
+        "leads": db.query(Lead).filter(Lead.test_run_id == _VERIFIER_RUN_ID).count(),
+        "outbox": db.query(OutboxItem).filter(OutboxItem.unique_key.like("verifier-outbox-%")).count(),
+        "runs": db.query(RunLog).filter(RunLog.job_type == _VERIFIER_JOB_TYPE).count(),
+    }
