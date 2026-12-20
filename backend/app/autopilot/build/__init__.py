@@ -1,3 +1,10 @@
+from .demo_builder import (
+    DemoBuilder,
+    DemoBuildResult,
+    DemoEngineAdapter,
+    LinkVerifierAdapter,
+    WalkthroughRecorderAdapter,
+)
 from .factory_service import DemoFactoryService
 from .lead_factory import create_lead_package_and_facts
 from .payload import build_canonical_clinic_payload, format_consultation_fee
@@ -9,6 +16,11 @@ from .templates import (
 )
 
 __all__ = [
+    "DemoBuilder",
+    "DemoBuildResult",
+    "DemoEngineAdapter",
+    "LinkVerifierAdapter",
+    "WalkthroughRecorderAdapter",
     "DemoFactoryService",
     "format_consultation_fee",
     "build_canonical_clinic_payload",
