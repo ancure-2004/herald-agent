@@ -1,4 +1,3 @@
-from app.utils.safety import normalize_phone
 """
 Phase 3 Specialized Sub-Agents & Outreach Bridge (`agents.py`)
 --------------------------------------------------------------
@@ -11,11 +10,8 @@ Implements the 3 specialized pipeline agents:
 import asyncio
 import json
 import os
-import shutil
 import subprocess
 import time
-import urllib.parse
-import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -23,6 +19,8 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 import httpx
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.orm.attributes import flag_modified
+
+from app.utils.safety import normalize_phone
 
 from .autopilot import (
     BATCH_RECORDER_DIR,
@@ -512,6 +510,7 @@ def ensure_hustle_lead_batches(
     db: Session,
     hustle_id: int = 1,
     force_rebatch: bool = False,
+    persist: bool = True,
 ) -> Dict[str, Any]:
     """
     Zero-migration auto-batching helper.  Assigns every non-archived lead for
@@ -668,7 +667,7 @@ def ensure_hustle_lead_batches(
                 any_updated = True
                 act_slot += 1
 
-    if any_updated:
+    if any_updated and persist:
         db.commit()
 
     # Build summary per batch
@@ -728,7 +727,7 @@ def ensure_hustle_lead_batches(
                 fup_dt = lead.next_followup_at if lead.next_followup_at.tzinfo else lead.next_followup_at.replace(tzinfo=timezone.utc)
             elif lead.next_action_due_at:
                 fup_dt = lead.next_action_due_at if lead.next_action_due_at.tzinfo else lead.next_action_due_at.replace(tzinfo=timezone.utc)
-            
+
             if fup_dt:
                 if fup_dt < today_start:
                     batch_map[bid]["followup_overdue"] += 1
@@ -786,8 +785,8 @@ def build_cockpit_batch_payload(db: Session, hustle_id: int = 1, batch_id: Optio
     """
     base_url = os.getenv("DEMO_ENGINE_BASE_URL", "http://localhost:3001")
 
-    # Ensure all leads have batch assignments; get active batch meta
-    batch_meta = ensure_hustle_lead_batches(db, hustle_id)
+    # Compute batch assignments in memory without mutating the DB during GET.
+    batch_meta = ensure_hustle_lead_batches(db, hustle_id, persist=False)
     valid_batch_ids = {b["batch_id"] for b in batch_meta["batches"]}
     saved_batch_id = None
     if not batch_id:
