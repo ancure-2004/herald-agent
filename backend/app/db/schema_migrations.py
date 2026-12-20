@@ -35,6 +35,7 @@ def _run_migration_statements(conn: Any, dialect: str, insp: Any) -> None:
                 CREATE INDEX IF NOT EXISTS ix_leads_city ON leads (city);
                 CREATE INDEX IF NOT EXISTS ix_leads_city_locality ON leads (city, locality);
                 CREATE INDEX IF NOT EXISTS ix_leads_hustle_id_city ON leads (hustle_id, city);
+                CREATE INDEX IF NOT EXISTS ix_leads_intent_score_fit_score ON leads (intent_score, fit_score, id);
                 ALTER TABLE messages ADD COLUMN IF NOT EXISTS delivery_status VARCHAR(30) DEFAULT 'sent';
                 ALTER TABLE messages ADD COLUMN IF NOT EXISTS outbox_id INTEGER;
                 CREATE INDEX IF NOT EXISTS ix_messages_delivery_status ON messages (delivery_status);
@@ -151,6 +152,10 @@ def _run_migration_statements(conn: Any, dialect: str, insp: Any) -> None:
                 conn.execute(text("CREATE INDEX IF NOT EXISTS ix_leads_city_locality ON leads (city, locality)"))
             if "hustle_id" in lead_cols and "city" in lead_cols:
                 conn.execute(text("CREATE INDEX IF NOT EXISTS ix_leads_hustle_id_city ON leads (hustle_id, city)"))
+            if "intent_score" in lead_cols and "fit_score" in lead_cols:
+                conn.execute(
+                    text("CREATE INDEX IF NOT EXISTS ix_leads_intent_score_fit_score ON leads (intent_score, fit_score, id)")
+                )
         if insp.has_table("jobs"):
             job_cols = {c["name"] for c in insp.get_columns("jobs")}
             if "locked_until" not in job_cols:
