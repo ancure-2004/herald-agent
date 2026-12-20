@@ -9,9 +9,14 @@ from typing import Any, Callable, Optional, Protocol, runtime_checkable
 from sqlalchemy.orm import Session
 
 from app.autopilot.build.self_check import run_self_check_gate
+from app.autopilot.recording.video_verifier import (
+    VideoVerificationResult,
+    verify_walkthrough_video,
+)
 from app.models.entities import Lead, Package
 
 SelfCheckFn = Callable[[dict[str, Any], Optional[list[str]]], tuple[bool, dict[str, Any]]]
+VideoVerifierFn = Callable[[str], VideoVerificationResult]
 
 
 @runtime_checkable
@@ -69,11 +74,13 @@ class DemoBuilder:
         walkthrough_recorder: WalkthroughRecorderAdapter,
         *,
         self_check_fn: SelfCheckFn = run_self_check_gate,
+        video_verifier: VideoVerifierFn = verify_walkthrough_video,
     ) -> None:
         self.demo_engine = demo_engine
         self.link_verifier = link_verifier
         self.walkthrough_recorder = walkthrough_recorder
         self.self_check_fn = self_check_fn
+        self.video_verifier = video_verifier
 
     def build_for_lead(
         self,
@@ -170,8 +177,21 @@ class DemoBuilder:
                 reason="walkthrough_recording_failed: empty video path",
             )
 
+        verification = self.video_verifier(video_path)
+        if not verification.ok:
+            return self._mark_video_failed(
+                db=db,
+                lead=lead,
+                pkg=pkg,
+                preview_urls=preview_urls,
+                report=report,
+                reason=f"video_verification_failed: {verification.reason}",
+            )
+
         pkg.asset_links = dict(preview_urls)
         pkg.video_file_path = video_path
+        if verification.size_bytes > 0:
+            pkg.video_size_mb = round(verification.size_bytes / (1024 * 1024), 4)
         pkg.status = "DEMO_READY"
         pkg.last_verified_at = datetime.now(timezone.utc)
         lead.status = "DEMO_READY"
