@@ -202,3 +202,13 @@ def test_generate_whatsapp_pitch_passes_audit_when_inputs_have_no_braces(
         url_checker=lambda _url: True,
     )
     assert audit.passed, f"Unexpected audit failure: {audit.reasons}"
+
+
+def test_hypothesis_profiles_are_registered() -> None:
+    from hypothesis import settings
+
+    fast_profile = settings.get_profile("fast")
+    ci_profile = settings.get_profile("ci")
+    assert fast_profile.max_examples == 25
+    assert ci_profile.max_examples == 500
+
