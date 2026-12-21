@@ -9,7 +9,7 @@ from app.core.exceptions import GoneError, NotFoundError
 from app.models.entities import Lead, Stage, TrackingEvent
 from app.repositories.tracking_repo import TrackingRepository
 from app.schemas.tracking import TrackingEventCreate
-from app.services.event_bus import broadcast_sse, emit_terminal_log
+from app.services.event_bus import emit_terminal_log
 from app.services.sse_publisher import EventPublisher
 from app.utils.safety import compute_intent_score
 

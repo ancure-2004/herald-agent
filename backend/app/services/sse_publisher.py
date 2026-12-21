@@ -9,6 +9,7 @@ Provides standard helper methods for broadcasting domain events:
 """
 
 from typing import Any, Dict, Optional
+
 from app.services.event_bus import broadcast_sse
 
 

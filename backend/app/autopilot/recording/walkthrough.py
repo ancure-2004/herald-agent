@@ -3,7 +3,6 @@ import contextlib
 import json
 import logging
 import os
-import subprocess
 import threading
 import time
 from pathlib import Path

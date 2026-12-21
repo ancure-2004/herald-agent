@@ -20,7 +20,7 @@ def pytest_configure(config: pytest.Config) -> None:
     from hypothesis import settings as hypothesis_settings
 
     hypothesis_settings.register_profile("fast", max_examples=25)
-    hypothesis_settings.register_profile("ci", max_examples=500)
+    hypothesis_settings.register_profile("ci", max_examples=1000)
     hypothesis_settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "fast"))
 
     from mock_seed import seed_initial_data as mock_seed_initial_data

@@ -6,10 +6,10 @@ Supports:
 3. Automatic in-memory thread-safe LRU+TTL cache (OrderedDict + RLock) when Redis is unavailable or uninstalled.
 """
 
-from collections import OrderedDict
 import json
 import threading
 import time
+from collections import OrderedDict
 from typing import Any, List, Optional, Union
 
 from app.core.logging import logger

@@ -6,11 +6,10 @@ with strict timeouts and bounded retries.
 """
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import List, Optional
 
 from sqlalchemy.orm import Session
 
-from app.autopilot.discovery.base import DiscoveryProvider
 from app.autopilot.discovery.localities import Locality
 from app.autopilot.search.practo import PractoSearchProvider
 from app.autopilot.types import Candidate

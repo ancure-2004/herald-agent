@@ -1,15 +1,12 @@
-import json
 import logging
-from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import NotFoundError, UnprocessableEntityError
-from app.models.entities import Call, Hustle, Lead, Message, OutboxItem, Stage
+from app.models.entities import Hustle, Lead, Stage
 from app.repositories.hustle_repo import HustleRepository
 from app.repositories.lead_repo import LeadRepository
-from app.repositories.message_repo import MessageRepository
 from app.schemas.call import CallCreate
 from app.services.call_service import CallService
 from app.services.lead_service import sync_lead_stage_and_status
@@ -324,6 +321,7 @@ class AgentTools:
 
         # Confirmed: execute real send via outbox / message creation
         import time
+
         from app.schemas.message import OutboxApproveRequest
 
         step_tag = f"ask_do_{int(time.time())}"

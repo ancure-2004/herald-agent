@@ -1,4 +1,5 @@
 from typing import Generic, List, Optional, TypeVar
+
 from pydantic import BaseModel, ConfigDict
 
 T = TypeVar("T")

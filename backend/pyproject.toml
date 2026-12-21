@@ -33,6 +33,7 @@ dev = [
     "mypy>=1.11.0",
     "pip-audit>=2.7.0",
     "hypothesis",
+    "pyright",
 ]
 
 [tool.ruff]

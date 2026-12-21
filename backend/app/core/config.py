@@ -12,11 +12,12 @@ try:
 except ImportError:
     pass  # python-dotenv not installed; .env values must come from the shell environment
 
-from functools import lru_cache
-from typing import Annotated, List, Optional
+from functools import lru_cache  # noqa: E402
+from typing import Annotated, List, Optional  # noqa: E402
 
-from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+from pydantic import Field, field_validator  # noqa: E402
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict  # noqa: E402
+
 MONOREPO_ROOT = BACKEND_DIR.parent
 
 
