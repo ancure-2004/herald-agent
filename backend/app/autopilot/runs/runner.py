@@ -4,10 +4,13 @@ from typing import Any, Callable, Dict, List, Optional
 
 from sqlalchemy.orm import Session
 
-from app.autopilot.discovery.google_places import GooglePlacesProvider
-from app.autopilot.discovery.local_pool import LocalPoolProvider
-from app.autopilot.discovery.localities import LOCALITY_PRESETS, resolve_locality
-from app.autopilot.discovery.waterfall import CandidateStream
+from app.autopilot.discovery import (
+    LOCALITY_PRESETS,
+    CandidateStream,
+    GooglePlacesProvider,
+    LocalPoolProvider,
+    resolve_locality,
+)
 from app.autopilot.quota import QuotaGuard
 from app.autopilot.runs.context import RunContext
 from app.autopilot.runs.job_manager import JobManager

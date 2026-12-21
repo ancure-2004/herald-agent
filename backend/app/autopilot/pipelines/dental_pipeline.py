@@ -15,11 +15,11 @@ from app.autopilot.adapters import (
     default_recorder,
     generate_whatsapp_pitch,
 )
-from app.autopilot.build.payload import (
+from app.autopilot.build import (
     build_canonical_clinic_payload,
     format_consultation_fee,
+    run_self_check_gate,
 )
-from app.autopilot.build.self_check import run_self_check_gate
 from app.autopilot.recording.link_verifier import verify_live_demo_links
 from app.autopilot.recording.naming import recording_name
 from app.autopilot.research.hours import parse_places_opening_hours

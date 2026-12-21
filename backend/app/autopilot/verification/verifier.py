@@ -4,7 +4,7 @@ from typing import Any, Dict, Optional, Tuple
 
 from sqlalchemy.orm import Session
 
-from app.autopilot.discovery.localities import Locality
+from app.autopilot.discovery import Locality
 from app.autopilot.log_tags import TAG_DROP, TAG_OK
 from app.autopilot.search.base import WebSearchProvider
 from app.autopilot.settings import get_autopilot_settings
@@ -58,7 +58,7 @@ def verify_single_candidate(
 
     # Fetch details if survivor from Google Places lacks phone
     if not candidate.phone and candidate.place_id and settings.google_places_api_key:
-        from app.autopilot.discovery.google_places import google_place_details
+        from app.autopilot.discovery import google_place_details
 
         details = google_place_details(candidate.place_id, settings.google_places_api_key, db=db)
         if details.get("nationalPhoneNumber"):
