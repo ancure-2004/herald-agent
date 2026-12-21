@@ -6,10 +6,10 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session, joinedload
 
 from app.agents import build_cockpit_batch_payload
+from app.autopilot import run_live_autopilot_discovery
 from app.autopilot.config import DENTAL_RECORDER_DIR
 from app.autopilot.recording.link_verifier import sync_verified_links_to_batch_json
 from app.autopilot.runs.job_manager import JobManager
-from app.autopilot import run_live_autopilot_discovery
 from app.core.exceptions import NotFoundError
 from app.db.session import SessionLocal
 from app.models.entities import Lead, LeadFact, Package, RunLog, Stage

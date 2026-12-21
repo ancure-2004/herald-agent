@@ -1,12 +1,11 @@
 import json
 from datetime import datetime, timezone
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.exceptions import GoneError, NotFoundError
-from app.models.entities import Lead, Package
-from app.repositories.lead_repo import LeadRepository
+from app.models.entities import Lead
 from app.repositories.package_repo import PackageRepository
 
 

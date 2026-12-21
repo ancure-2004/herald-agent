@@ -379,4 +379,3 @@ def is_autopilot_running() -> bool:
 
 
 # Re-export EventPublisher for centralized access
-from app.services.sse_publisher import EventPublisher  # noqa: E402

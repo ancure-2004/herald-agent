@@ -6,13 +6,13 @@ discovery, video recordings).
 """
 
 import asyncio
-from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
 import inspect
 import logging
 import threading
-from typing import Any, Callable, Dict, List, Optional
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from typing import Any, Callable, Dict, List, Optional
 
 from app.db.session import SessionLocal
 from app.models.entities import Job

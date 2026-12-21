@@ -1,6 +1,9 @@
 from typing import Dict, List, Optional
+
 from sqlalchemy.orm import Session
+
 from app.models.entities import Package
+
 
 class PackageRepository:
     @staticmethod

@@ -1,6 +1,6 @@
 from typing import Dict, List, Optional
 
-from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy.orm import Session, selectinload
 
 from app.models.entities import AvailabilityDay, Hustle, SmartView, Stage
 

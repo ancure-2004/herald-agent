@@ -21,10 +21,18 @@ from .lead import (
     LeadUpdate,
 )
 from .message import (
-    AISettingsSchema,
-    AISettingsUpdate,
-    AITestRequest,
-    AITestResponse,
+    AISettingsSchema as AISettingsSchema,
+)
+from .message import (
+    AISettingsUpdate as AISettingsUpdate,
+)
+from .message import (
+    AITestRequest as AITestRequest,
+)
+from .message import (
+    AITestResponse as AITestResponse,
+)
+from .message import (
     AutomationSettingsSchema,
     AutomationSettingsUpdate,
     CommitmentOut,

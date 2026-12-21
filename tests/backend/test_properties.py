@@ -210,5 +210,5 @@ def test_hypothesis_profiles_are_registered() -> None:
     fast_profile = settings.get_profile("fast")
     ci_profile = settings.get_profile("ci")
     assert fast_profile.max_examples == 25
-    assert ci_profile.max_examples == 500
+    assert ci_profile.max_examples == 1000
 

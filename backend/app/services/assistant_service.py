@@ -1,10 +1,10 @@
 import json
 import logging
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any, Dict, Iterator, List, Optional
 
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session
 
 from app.core.exceptions import NotFoundError, UnprocessableEntityError
 from app.models.entities import (
@@ -14,12 +14,10 @@ from app.models.entities import (
     Message,
     ProblemReport,
     RunLog,
-    Stage,
 )
 from app.repositories.hustle_repo import HustleRepository
 from app.schemas.hustle import ProblemReportCreate, TelegramCommandRequest
 from app.services.event_bus import emit_terminal_log
-from app.services.lead_service import sync_lead_stage_and_status
 from app.utils.safety import compute_stock_plan
 
 logger = logging.getLogger("personal_os.assistant")
