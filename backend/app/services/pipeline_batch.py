@@ -4,7 +4,6 @@ from typing import Any, Dict, Optional
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from app.autopilot import run_live_autopilot_discovery
 from app.autopilot.runs.job_manager import JobManager
 from app.core.exceptions import NotFoundError
 from app.db.session import SessionLocal
@@ -34,7 +33,7 @@ def build_batch(
     testing_mode: bool = False,
     async_mode: bool = False,
 ) -> Dict[str, Any]:
-    from app.autopilot.build.factory_service import DemoFactoryService
+    from app.autopilot.build import DemoFactoryService
 
     if async_mode:
         # Item 11: DB lock check for build_batch cross-process safety
@@ -85,7 +84,6 @@ def build_batch(
         log_cb=lambda msg: emit_terminal_log("DEMO-FACTORY", msg),
     )
 
-@classmethod
 def trigger_refill(
     db: Session,
     hustle_id: int = 1,
@@ -134,7 +132,7 @@ def trigger_refill(
             if not bg_h:
                 return
             try:
-                run_live_autopilot_discovery(
+                __import__("app.services.pipeline_service", fromlist=["run_live_autopilot_discovery"]).run_live_autopilot_discovery(
                     db=bg_db,
                     hustle=bg_h,
                     target_count=bg_batch_size,
@@ -185,7 +183,7 @@ def trigger_refill(
     emit_terminal_log(
         "REFILL-BATCH", f"Starting 7-Step Autopilot Refill Batch (target_count={batch_size}){mode_tag}..."
     )
-    result = run_live_autopilot_discovery(
+    result = __import__("app.services.pipeline_service", fromlist=["run_live_autopilot_discovery"]).run_live_autopilot_discovery(
         db=db,
         hustle=hustle,
         target_count=batch_size,

@@ -55,7 +55,6 @@ def list_runs(
 
     return q.order_by(RunLog.id.desc()).limit(30).all()
 
-@staticmethod
 def list_discovery_candidates(
     db: Session,
     hustle_id: Optional[int] = None,
@@ -117,7 +116,6 @@ def list_discovery_candidates(
         for l in leads
     ]
 
-@staticmethod
 def list_discovery_runs(
     db: Session,
     hustle_id: Optional[int] = None,
@@ -134,7 +132,6 @@ def list_discovery_runs(
         cursor=cursor,
     )
 
-@staticmethod
 def get_run_by_id(db: Session, run_id: int) -> Dict[str, Any]:
     run = db.query(RunLog).filter(RunLog.id == run_id).first()
     if not run:
@@ -155,7 +152,6 @@ def get_run_by_id(db: Session, run_id: int) -> Dict[str, Any]:
         "finished_at": run.finished_at.isoformat() if run.finished_at else None,
     }
 
-@staticmethod
 def cancel_run(run_id: Optional[int] = None) -> Dict[str, Any]:
     active_id = JobManager.get_active_run_id()
     target_id = run_id if run_id is not None else active_id

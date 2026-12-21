@@ -24,7 +24,6 @@ _STALE_RUN_TIMEOUT_SECONDS = 1200  # 20 min: runs older than this are force-rele
 def get_cockpit_batch(db: Session, hustle_id: int = 1, batch_id: Optional[str] = None) -> Dict[str, Any]:
     return build_cockpit_batch_payload(db=db, hustle_id=hustle_id, batch_id=batch_id)
 
-@staticmethod
 def get_cockpit_state(db: Session, hustle_id: int = 1) -> Dict[str, Any]:
     pipeline_state = get_pipeline_state()
     is_running = bool(pipeline_state.get("is_running", False))

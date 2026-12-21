@@ -5,6 +5,7 @@ from typing import Any, Dict, Optional
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from app.autopilot import run_live_autopilot_discovery  # noqa: F401
 from app.autopilot.config import DENTAL_RECORDER_DIR
 from app.autopilot.recording.link_verifier import sync_verified_links_to_batch_json
 from app.autopilot.runs.job_manager import JobManager
