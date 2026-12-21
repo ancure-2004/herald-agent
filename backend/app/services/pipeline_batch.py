@@ -6,7 +6,6 @@ from sqlalchemy.orm import Session
 
 from app.autopilot.runs.job_manager import JobManager
 from app.core.exceptions import NotFoundError
-from app.db.session import SessionLocal
 from app.repositories.hustle_repo import HustleRepository
 from app.services.event_bus import broadcast_sse, emit_terminal_log
 from app.services.pipeline_service import _db_assert_no_active_run
@@ -43,7 +42,7 @@ def build_batch(
         _db_assert_no_active_run(db)
 
         def _bg_worker():
-            with SessionLocal() as bg_db:
+            with __import__("app.services.pipeline_service", fromlist=["SessionLocal"]).SessionLocal() as bg_db:
                 try:
                     DemoFactoryService.build_batch(
                         db=bg_db,
@@ -127,7 +126,7 @@ def trigger_refill(
         bg_locality: Optional[str],
         bg_stop_after: Optional[str],
     ):
-        with SessionLocal() as bg_db:
+        with __import__("app.services.pipeline_service", fromlist=["SessionLocal"]).SessionLocal() as bg_db:
             bg_h = HustleRepository.get_by_id(bg_db, bg_hustle_id)
             if not bg_h:
                 return

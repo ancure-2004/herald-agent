@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session
 
 from app.autopilot.runs.job_manager import JobManager
 from app.core.exceptions import NotFoundError
-from app.db.session import SessionLocal
 from app.models.entities import RunLog
 from app.repositories.hustle_repo import HustleRepository
 from app.services.event_bus import emit_terminal_log, set_autopilot_running
@@ -78,7 +77,7 @@ def discover_leads(
         set_autopilot_running(True, run_id=run_log.id)
 
         def _bg_worker():
-            with SessionLocal() as bg_db:
+            with __import__("app.services.pipeline_service", fromlist=["SessionLocal"]).SessionLocal() as bg_db:
                 try:
                     DiscoveryService.run_discovery_and_staging(
                         db=bg_db,
