@@ -23,7 +23,7 @@ def registered_host(url_or_host: str) -> str:
     if ":" in host:
         host = host.split(":")[0]
 
-    clean = host.lower()
+    clean = host.strip().lower()
     return clean.removeprefix("www.")
 
 
