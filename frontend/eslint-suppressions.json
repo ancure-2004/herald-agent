@@ -43,22 +43,6 @@
       "count": 4
     }
   },
-  "src/features/cockpit/CockpitOverviewDashboard.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    },
-    "react/no-unescaped-entities": {
-      "count": 1
-    }
-  },
-  "src/features/cockpit/OutreachHubSubpage.tsx": {
-    "react-hooks/set-state-in-effect": {
-      "count": 7
-    }
-  },
   "src/features/cockpit/demo-factory/DemoFactoryConsole.tsx": {
     "react-hooks/set-state-in-effect": {
       "count": 2
