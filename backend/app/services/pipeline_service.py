@@ -1,6 +1,6 @@
 import logging
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
@@ -66,44 +66,44 @@ def _db_assert_no_active_run(db: Session) -> None:
 
 class PipelineService:
     @staticmethod
-    def list_runs(db: Session, run_type: Optional[str] = None, limit: int = 30) -> List[Dict[str, Any]]:
+    def list_runs(*args: Any, **kwargs: Any) -> Any:
         from app.services.pipeline_runs import list_runs
-        return list_runs(db, run_type=run_type, limit=limit)
+        return list_runs(*args, **kwargs)
 
     @staticmethod
-    def list_discovery_candidates(db: Session, hustle_id: int = 1, status: Optional[str] = None, limit: int = 50) -> List[Dict[str, Any]]:
+    def list_discovery_candidates(*args: Any, **kwargs: Any) -> Any:
         from app.services.pipeline_runs import list_discovery_candidates
-        return list_discovery_candidates(db, hustle_id=hustle_id, status=status, limit=limit)
+        return list_discovery_candidates(*args, **kwargs)
 
     @staticmethod
-    def list_discovery_runs(db: Session, hustle_id: int = 1, limit: int = 20) -> List[Dict[str, Any]]:
+    def list_discovery_runs(*args: Any, **kwargs: Any) -> Any:
         from app.services.pipeline_runs import list_discovery_runs
-        return list_discovery_runs(db, hustle_id=hustle_id, limit=limit)
+        return list_discovery_runs(*args, **kwargs)
 
     @staticmethod
-    def get_run_by_id(db: Session, run_id: int) -> Dict[str, Any]:
+    def get_run_by_id(*args: Any, **kwargs: Any) -> Any:
         from app.services.pipeline_runs import get_run_by_id
-        return get_run_by_id(db, run_id)
+        return get_run_by_id(*args, **kwargs)
 
     @staticmethod
-    def cancel_run(run_id: Optional[int] = None) -> Dict[str, Any]:
+    def cancel_run(*args: Any, **kwargs: Any) -> Any:
         from app.services.pipeline_runs import cancel_run
-        return cancel_run(run_id=run_id)
+        return cancel_run(*args, **kwargs)
 
     @staticmethod
-    def discover_leads(db: Session, hustle_id: int = 1, count: int = 15, niche_override: Optional[str] = None, location_override: Optional[str] = None) -> Dict[str, Any]:
+    def discover_leads(*args: Any, **kwargs: Any) -> Any:
         from app.services.pipeline_discovery import discover_leads
-        return discover_leads(db, hustle_id=hustle_id, count=count, niche_override=niche_override, location_override=location_override)
+        return discover_leads(*args, **kwargs)
 
     @staticmethod
-    def build_batch(db: Session, hustle_id: int = 1, count: int = 10, batch_id: Optional[str] = None) -> Dict[str, Any]:
+    def build_batch(*args: Any, **kwargs: Any) -> Any:
         from app.services.pipeline_batch import build_batch
-        return build_batch(db, hustle_id=hustle_id, count=count, batch_id=batch_id)
+        return build_batch(*args, **kwargs)
 
     @staticmethod
-    def trigger_refill(db: Session, hustle_id: int = 1, count: int = 15, niche_override: Optional[str] = None, location_override: Optional[str] = None) -> Dict[str, Any]:
+    def trigger_refill(*args: Any, **kwargs: Any) -> Any:
         from app.services.pipeline_batch import trigger_refill
-        return trigger_refill(db, hustle_id=hustle_id, count=count, niche_override=niche_override, location_override=location_override)
+        return trigger_refill(*args, **kwargs)
 
     def cleanup_test_data(
         db: Session, confirmation: str = "DELETE_TEST_DATA", test_run_id: Optional[str] = None
@@ -224,13 +224,13 @@ class PipelineService:
 
     @staticmethod
     @staticmethod
-    def get_cockpit_batch(db: Session, hustle_id: int = 1, batch_id: Optional[str] = None) -> Dict[str, Any]:
+    def get_cockpit_batch(*args: Any, **kwargs: Any) -> Any:
         from app.services.pipeline_cockpit import get_cockpit_batch
-        return get_cockpit_batch(db, hustle_id=hustle_id, batch_id=batch_id)
+        return get_cockpit_batch(*args, **kwargs)
 
     @staticmethod
-    def get_cockpit_state(db: Session, hustle_id: int = 1) -> Dict[str, Any]:
+    def get_cockpit_state(*args: Any, **kwargs: Any) -> Any:
         from app.services.pipeline_cockpit import get_cockpit_state
-        return get_cockpit_state(db, hustle_id=hustle_id)
+        return get_cockpit_state(*args, **kwargs)
 
 cleanup_test_data = PipelineService.cleanup_test_data

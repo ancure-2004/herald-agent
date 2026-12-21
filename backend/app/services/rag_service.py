@@ -23,7 +23,7 @@ class RAGIndexingService:
 
     @classmethod
     def index_lead(cls, lead: Any, store: Optional[RAGStore] = None):
-        s = store or RAGStore()
+        s = store or RAGStore(db_path=DEFAULT_DB_PATH)
         lead_id = getattr(lead, "id", None) or (lead.get("id") if isinstance(lead, dict) else 0)
         hustle_id = getattr(lead, "hustle_id", None) or (lead.get("hustle_id") if isinstance(lead, dict) else 1)
         name = getattr(lead, "name", "") or (lead.get("name") if isinstance(lead, dict) else "")
@@ -55,7 +55,7 @@ class RAGIndexingService:
 
     @classmethod
     def index_call(cls, call: Any, lead: Optional[Any] = None, store: Optional[RAGStore] = None):
-        s = store or RAGStore()
+        s = store or RAGStore(db_path=DEFAULT_DB_PATH)
         call_id = getattr(call, "id", None) or (call.get("id") if isinstance(call, dict) else 0)
         lead_id = getattr(call, "lead_id", None) or (call.get("lead_id") if isinstance(call, dict) else 0)
         hustle_id = getattr(lead, "hustle_id", 1) if lead else 1
@@ -88,7 +88,7 @@ class RAGIndexingService:
 
     @classmethod
     def index_message(cls, message: Any, lead: Optional[Any] = None, store: Optional[RAGStore] = None):
-        s = store or RAGStore()
+        s = store or RAGStore(db_path=DEFAULT_DB_PATH)
         msg_id = getattr(message, "id", None) or (message.get("id") if isinstance(message, dict) else 0)
         lead_id = getattr(message, "lead_id", None) or (message.get("lead_id") if isinstance(message, dict) else 0)
         hustle_id = getattr(lead, "hustle_id", 1) if lead else 1
@@ -119,7 +119,7 @@ class RAGIndexingService:
         """
         from app.models.entities import Call, Lead, Message
 
-        s = store or RAGStore()
+        s = store or RAGStore(db_path=DEFAULT_DB_PATH)
         counts = {"leads": 0, "calls": 0, "messages": 0}
 
         try:
