@@ -19,6 +19,7 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "PipelineService": (".pipeline_service", "PipelineService"),
     "RAGIndexingService": (".rag_service", "RAGIndexingService"),
     "SSE_SUBSCRIBERS": (".event_bus", "SSE_SUBSCRIBERS"),
+    "TrackingService": (".tracking_service", "TrackingService"),
     "broadcast_sse": (".event_bus", "broadcast_sse"),
     "clear_terminal_logs": (".event_bus", "clear_terminal_logs"),
     "emit_pipeline_step": (".event_bus", "emit_pipeline_step"),
