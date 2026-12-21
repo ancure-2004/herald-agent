@@ -28,88 +28,20 @@ import {
 } from "lucide-react";
 import { useCRM } from "@/context/CRMContext";
 import { apiFetch } from "@/lib/api/client";
-import { env } from "@/config/env";
 import { autopilotApi } from "@/api/autopilotApi";
 import { OutreachConsole } from "./outreach/OutreachConsole";
-
-interface BatchInfo {
-  batch_id: string;
-  total: number;
-  ready_unsent: number;
-  sent: number;
-  followup_count?: number;
-  followup_due_today?: number;
-  followup_overdue?: number;
-  followup_upcoming?: number;
-  stage_counts: Record<string, number>;
-  is_all_lost?: boolean;
-  lost_count?: number;
-  demo_ready_count?: number;
-}
-
-interface BatchMeta {
-  batch_size: number;
-  batches: BatchInfo[];
-  active_batch_id: string;
-}
-
-/** Shape of a clinic entry returned by /api/batch */
-interface BatchClinic {
-  id: number;
-  name: string;
-  doctor: string;
-  locality?: string;
-  city?: string;
-  primary_phone?: string;
-  phone?: string;
-  ig_handle?: string;
-  email?: string;
-  is_sent: boolean;
-  batch_id: string;
-  target_channel: string;
-  slug?: string;
-  stage_slug?: string;
-  is_lost?: boolean;
-  has_custom_edits?: boolean;
-  has_video?: boolean;
-  video_file_path?: string;
-  needs_followup?: boolean;
-  next_followup_at?: string | null;
-  next_action?: string | null;
-  next_action_due_at?: string | null;
-  demo_url?: string;
-  template_urls?: { modern: string; premium: string; warm: string };
-  wa_msg1?: string;
-  wa_msg2?: string;
-  ig_dm_invite?: string;
-  ig_reply_caption?: string;
-  email_subject?: string;
-  email_body?: string;
-}
-
-type ChannelKey = "whatsapp" | "email" | "instagram" | "other";
-type QueueFilter = "all" | "sent" | "unsent";
-
-const QUEUE_FILTERS: { key: QueueFilter; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "sent", label: "Sent" },
-  { key: "unsent", label: "Unsent" },
-];
-
-function getOldestBatchId(batches: BatchInfo[]): string | null {
-  if (!batches || batches.length === 0) return null;
-  const sorted = [...batches].sort((a, b) =>
-    a.batch_id.localeCompare(b.batch_id, undefined, { numeric: true, sensitivity: "base" })
-  );
-  return sorted[0].batch_id;
-}
-
-const postJson = (path: string, payload: Record<string, unknown>) =>
-  apiFetch(path, {
-    method: "POST",
-    body: JSON.stringify(payload),
-    headers: { "Content-Type": "application/json" },
-  });
+import {
+  BatchInfo,
+  BatchMeta,
+  BatchClinic,
+  ChannelKey,
+  QueueFilter,
+  getOldestBatchId,
+  postJson,
+} from "./outreachHubHelpers";
+import { OutreachHubWorkspace } from "./OutreachHubWorkspace";
+import { OutreachHubQueuePanel } from "./OutreachHubQueuePanel";
+import { OutreachHubLauncherBar } from "./OutreachHubLauncherBar";
 
 export function OutreachHubSubpage() {
   const {
@@ -731,134 +663,16 @@ export function OutreachHubSubpage() {
 
   return (
     <div className="space-y-4">
-      {/* 1. Floating Launcher Controls: Standalone Islands on #F1F3F6 Canvas */}
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        {/* Left Side: Mode badge & Telemetry Floating Islands */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* Mode Indicator Island (Read from Hustle Settings) */}
-          <div
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border shadow-xs ${
-              dryRunMode
-                ? "bg-white dark:bg-[#18181B] text-amber-700 dark:text-amber-300 border-slate-200/90 dark:border-[#27272A]"
-                : "bg-white dark:bg-[#18181B] text-rose-700 dark:text-rose-300 border-slate-200/90 dark:border-[#27272A] font-bold"
-            }`}
-            title="Outreach Safety Mode is configured in Settings > Quotas & Safety Caps"
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                dryRunMode ? "bg-amber-500" : "bg-rose-500 animate-pulse"
-              }`}
-            />
-            <span>{dryRunMode ? "Mode: DRY-RUN (Safe)" : "Mode: LIVE SEND"}</span>
-          </div>
-
-          {/* Outreach / Follow-Up Switcher (3.4) */}
-          <div className="bg-slate-100 dark:bg-zinc-800 p-0.5 rounded-xl inline-flex items-center gap-0.5 border border-slate-200/80 dark:border-zinc-700 shadow-xs">
-            <button
-              type="button"
-              onClick={() => setHubMode("outreach")}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                hubMode === "outreach"
-                  ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-2xs"
-                  : "text-slate-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
-              }`}
-            >
-              <Send className="w-3 h-3 text-emerald-500" />
-              <span>Outreach</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleSwitchToFollowup}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                hubMode === "followup"
-                  ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white shadow-2xs"
-                  : "text-slate-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
-              }`}
-            >
-              <RotateCw className="w-3 h-3 text-blue-500" />
-              <span>Follow-Up</span>
-            </button>
-          </div>
-
-          {/* Batch Progress Telemetry Island */}
-          <div className="flex items-center gap-1.5 text-xs font-mono text-slate-600 dark:text-zinc-400 bg-white dark:bg-[#18181B] px-3 py-1.5 rounded-xl border border-slate-200/90 dark:border-[#27272A] shadow-xs">
-            <span className="text-slate-400 dark:text-zinc-500">Batch:</span>
-            <span className="font-bold text-zinc-900 dark:text-white">{effectiveBatchId ?? "BATCH-01"}</span>
-            <span className="text-slate-300 dark:text-slate-600">·</span>
-            <span className="text-slate-400 dark:text-zinc-500">Sent:</span>
-            <span className="font-bold text-emerald-600 dark:text-emerald-400">
-              {activeBatchInfo?.sent ?? 0} / {activeBatchInfo?.total ?? batchClinics.length}
-            </span>
-          </div>
-
-          {isOutreachRunning && (
-            <div className="flex items-center gap-1.5 bg-white dark:bg-[#18181B] px-2.5 py-1 rounded-xl border border-emerald-300/80 dark:border-emerald-500/30 shadow-xs">
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold animate-pulse">
-                Automation Running
-              </span>
-              <button
-                type="button"
-                onClick={() => handleStopAutomation()}
-                className="px-2 py-0.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer flex items-center gap-1"
-              >
-                <Square className="w-2.5 h-2.5" />
-                <span>Stop</span>
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Right Side: Batch Selector Dropdown, Reload Button, Re-batch Stock Floating Islands */}
-        <div className="flex items-center gap-2">
-          {/* Batch Selector Dropdown Island */}
-          <Select
-            value={selectedBatchId ?? ""}
-            onChange={(val) => setSelectedBatchId(val || null)}
-            disabled={batchLoading || !displayedBatchOptions.length}
-            options={
-              displayedBatchOptions.length
-                ? displayedBatchOptions
-                : [
-                    {
-                      value: "",
-                      label: batchLoading ? "Loading..." : "No batches",
-                      disabled: true,
-                    },
-                  ]
-            }
-            className="min-w-[190px]"
-            triggerClassName="!py-1.5 !px-3 font-mono font-medium"
-          />
-
-          {/* Reload / Refresh Button Island */}
-          <button
-            type="button"
-            onClick={() => {
-              if (selectedBatchId) {
-                fetchBatchClinics(selectedBatchId);
-              } else {
-                fetchBatchMeta();
-              }
-            }}
-            disabled={batchLoading}
-            title="Reload Batch Data"
-            className="p-1.5 rounded-xl bg-white dark:bg-[#18181B] border border-slate-200/90 dark:border-[#27272A] text-slate-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-all cursor-pointer disabled:opacity-50 shadow-xs"
-          >
-            <RotateCw className={`w-3.5 h-3.5 ${batchLoading ? "animate-spin" : ""}`} />
-          </button>
-
-          {/* Re-Batch Stock Button Island */}
-          <button
-            type="button"
-            onClick={handleRebalance}
-            disabled={rebalancing}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#18181B] hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200/90 dark:border-[#27272A] text-xs font-semibold text-slate-700 dark:text-zinc-200 transition-all cursor-pointer disabled:opacity-50 shadow-xs"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${rebalancing ? "animate-spin" : ""}`} />
-            <span>{rebalancing ? "Re-batching..." : "Re-Batch Stock"}</span>
-          </button>
-        </div>
-      </div>
+      <OutreachHubLauncherBar
+        dryRunMode={dryRunMode} hubMode={hubMode} setHubMode={setHubMode}
+        handleSwitchToFollowup={handleSwitchToFollowup} effectiveBatchId={effectiveBatchId}
+        sentCount={activeBatchInfo?.sent ?? 0} totalCount={activeBatchInfo?.total ?? batchClinics.length}
+        isOutreachRunning={isOutreachRunning} handleStopAutomation={handleStopAutomation}
+        selectedBatchId={selectedBatchId} setSelectedBatchId={setSelectedBatchId}
+        batchLoading={batchLoading} displayedBatchOptions={displayedBatchOptions}
+        onReload={() => { if (selectedBatchId) { fetchBatchClinics(selectedBatchId); } else { fetchBatchMeta(); } }}
+        rebalancing={rebalancing} handleRebalance={handleRebalance}
+      />
 
       {/* 2. Unified Kestrel-Style 2-Pane Outreach Automation Console */}
       <OutreachConsole
@@ -887,430 +701,47 @@ export function OutreachHubSubpage() {
 
       {/* 3. Main Workspace: Left-Side Clinic Message Card + Right-Side Compact Queue */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left Side (9/12 width): Selected Clinic Message & Video Workspace */}
-        <div className="lg:col-span-9 p-5 rounded-2xl bg-white dark:bg-[#18181B] border border-slate-200/80 dark:border-[#27272A] shadow-xs space-y-4">
-          {!selectedClinic ? (
-            hubMode === "followup" && (!displayedBatchOptions.length || filteredClinics.length === 0) ? (
-              <div className="py-16 flex flex-col items-center justify-center text-center space-y-3">
-                <div className="w-12 h-12 rounded-2xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] flex items-center justify-center shadow-xs">
-                  <Clock className="w-6 h-6 text-slate-400 dark:text-zinc-500" />
-                </div>
-                <div className="space-y-1">
-                  <h4 className="text-sm font-bold text-zinc-900 dark:text-white">
-                    No follow-ups pending or upcoming
-                  </h4>
-                  <p className="text-xs text-slate-500 dark:text-zinc-400 max-w-sm">
-                    All sent pitches are current or awaiting responses. When leads view demos or schedule follow-ups, they will appear here.
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className="text-xs text-slate-400 text-center py-16">
-                {batchLoading ? "Loading batch..." : "Select a clinic from the queue to view its outreach workspace."}
-              </div>
-            )
-          ) : (
-            <>
-              {/* Card Header: 2 Clean Aligned Rows (pb-4 mb-4 border-b border-slate-100) */}
-              <div className="space-y-3 pb-4 mb-1 border-b border-slate-100 dark:border-white/[0.06]">
-                {/* Row 1: Left Clinic Name & Batch Badge | Right Phone Editor, Lead Card, Sent Status */}
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-base font-bold text-zinc-900 dark:text-white truncate">
-                      {selectedClinic.name}
-                    </span>
-                    <span className="bg-slate-100 dark:bg-white/[0.06] text-slate-600 dark:text-zinc-300 border border-slate-200/80 dark:border-white/[0.08] rounded-md px-2 py-0.5 text-[11px] font-mono shrink-0">
-                      {selectedClinic.batch_id}
-                    </span>
-                  </div>
+        <OutreachHubWorkspace
+          selectedClinic={selectedClinic}
+          hubMode={hubMode}
+          hasDisplayedBatches={displayedBatchOptions.length > 0}
+          filteredClinicsCount={filteredClinics.length}
+          batchLoading={batchLoading}
+          editPhone={editPhone}
+          setEditPhone={setEditPhone}
+          saveContact={saveContact}
+          savingDeck={savingDeck}
+          setSelectedLeadId={setSelectedLeadId}
+          toggleSent={toggleSent}
+          togglingSent={togglingSent}
+          handleCopyVideo={handleCopyVideo}
+          editWaMsg1={editWaMsg1}
+          setEditWaMsg1={setEditWaMsg1}
+          editWaMsg2={editWaMsg2}
+          setEditWaMsg2={setEditWaMsg2}
+          copyText={copyText}
+          handleCopyMessage2={handleCopyMessage2}
+          saveMessages={saveMessages}
+          resetMessages={resetMessages}
+          handleOpenWhatsApp={handleOpenWhatsApp}
+          handleMarkSentAndAdvance={handleMarkSentAndAdvance}
+          handleRunCloser={handleRunCloser}
+          dryRunMode={dryRunMode}
+          effectiveBatchId={effectiveBatchId}
+        />
 
-                  {/* Right Header Controls */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    {/* Unified Inline Phone Editor */}
-                    <div className="bg-slate-50 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] rounded-xl px-2.5 py-1 flex items-center gap-1.5 shadow-2xs">
-                      <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <input
-                        value={editPhone}
-                        onChange={(e) => setEditPhone(e.target.value)}
-                        placeholder="WhatsApp phone"
-                        className="w-28 sm:w-36 bg-transparent text-xs font-mono text-slate-900 dark:text-white focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={saveContact}
-                        disabled={savingDeck}
-                        className="bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:text-zinc-900 rounded-lg px-2.5 py-1 text-[11px] font-medium transition-all cursor-pointer disabled:opacity-50"
-                      >
-                        Save
-                      </button>
-                    </div>
-
-                    {/* Open Lead Card Button */}
-                    <button
-                      type="button"
-                      onClick={() => setSelectedLeadId(selectedClinic.id)}
-                      className="bg-white dark:bg-[#27272A] hover:bg-slate-50 dark:hover:bg-slate-700/60 border border-slate-200/80 dark:border-white/[0.1] text-zinc-800 dark:text-zinc-200 rounded-xl px-3 py-1.5 text-xs font-medium cursor-pointer transition-all flex items-center gap-1.5 shadow-2xs"
-                    >
-                      <Link2 className="w-3.5 h-3.5 text-slate-400" />
-                      <span>Lead Card</span>
-                    </button>
-
-                    {/* Sent / Undo Status Pill */}
-                    <button
-                      type="button"
-                      onClick={toggleSent}
-                      disabled={togglingSent}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer disabled:opacity-50 ${
-                        selectedClinic.is_sent
-                          ? "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-500/30"
-                          : "bg-slate-100 dark:bg-white/[0.06] hover:bg-slate-200 text-slate-700 dark:text-zinc-300 border-slate-200/80 dark:border-white/[0.1]"
-                      }`}
-                    >
-                      {selectedClinic.is_sent ? "Sent ✓ · Undo" : "Mark as Sent"}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Row 2: Doctor/Locality on Left | Grouped 4-Template Segmented Pill Bar on Right */}
-                <div className="flex flex-wrap items-center justify-between gap-2.5 text-xs text-slate-500 dark:text-zinc-400">
-                  <div className="truncate min-w-0">
-                    {selectedClinic.doctor}
-                    {selectedClinic.locality ? ` · ${selectedClinic.locality}` : ""}
-                    {selectedClinic.city ? `, ${selectedClinic.city}` : ""}
-                  </div>
-
-                  {/* Grouped Template Preview Links in Segmented Pill Bar */}
-                  <div className="bg-slate-50 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.08] p-0.5 rounded-xl inline-flex items-center gap-0.5">
-                    {(
-                      [
-                        { label: "Switcher", url: selectedClinic.demo_url },
-                        { label: "Modern", url: selectedClinic.template_urls?.modern },
-                        { label: "Premium", url: selectedClinic.template_urls?.premium },
-                        { label: "Warm", url: selectedClinic.template_urls?.warm },
-                      ] as { label: string; url?: string }[]
-                    )
-                      .filter((d) => !!d.url)
-                      .map((d) => (
-                        <a
-                          key={d.label}
-                          href={d.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="hover:bg-white dark:hover:bg-slate-800 hover:shadow-2xs text-slate-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white rounded-lg px-2.5 py-1 text-[11px] font-medium transition-all flex items-center gap-1"
-                        >
-                          <ExternalLink className="w-3 h-3 text-slate-400" />
-                          <span>{d.label}</span>
-                        </a>
-                      ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Card Body: 9:16 Video Player Column (Left) + Message Composer (Right) */}
-              <div className="flex flex-col md:flex-row gap-5 items-start pt-1">
-                {/* Left Column (9:16 Vertical Video Player Column) */}
-                <div className="w-full md:w-[280px] lg:w-[300px] shrink-0 space-y-2.5">
-                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-zinc-400">
-                    <span className="font-semibold flex items-center gap-1.5 text-zinc-800 dark:text-zinc-200">
-                      <Video className="w-3.5 h-3.5 text-zinc-500" />
-                      Walkthrough Video
-                    </span>
-                    <span
-                      className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
-                        selectedClinic.has_video
-                          ? "bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
-                          : "bg-slate-100 dark:bg-white/[0.06] text-slate-400"
-                      }`}
-                    >
-                      {selectedClinic.has_video ? "MP4 Ready" : "No Video"}
-                    </span>
-                  </div>
-
-                  {/* Dark 9:16 Vertical Video Container */}
-                  <div className="relative rounded-2xl overflow-hidden bg-zinc-950 border border-zinc-800 shadow-inner aspect-[9/16] flex items-center justify-center">
-                    {selectedClinic.has_video ? (
-                      <video
-                        key={selectedClinic.id}
-                        controls
-                        playsInline
-                        preload="metadata"
-                        className="w-full h-full object-contain"
-                        src={`${env.NEXT_PUBLIC_API_BASE_URL}/api/leads/${selectedClinic.id}/recording`}
-                      />
-                    ) : (
-                      <div className="p-4 text-center space-y-2">
-                        <Video className="w-8 h-8 text-zinc-600 mx-auto" />
-                        <div className="text-xs text-zinc-400 font-medium">No Walkthrough Video</div>
-                        <div className="text-[10px] text-zinc-600 font-mono">
-                          Clinic-{selectedClinic.slug}.mp4
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Crisp Tactile Copy Video File Button */}
-                  <button
-                    type="button"
-                    onClick={handleCopyVideo}
-                    disabled={!selectedClinic.has_video}
-                    className="w-full bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-zinc-900 dark:text-white border border-slate-200/90 dark:border-zinc-700 rounded-xl py-2 px-3 text-xs font-semibold shadow-2xs flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
-                    title="Press '2' to copy video to clipboard"
-                  >
-                    <Copy className="w-3.5 h-3.5 text-slate-500" />
-                    <span>Copy Video File</span>
-                    <span className="bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400 border border-slate-200 dark:border-zinc-700 rounded px-1.5 py-0.5 font-mono text-[10px]">
-                      2
-                    </span>
-                  </button>
-                </div>
-
-                {/* Right Column: Message 1 & Message 2 Editors + Unified Action Dock */}
-                <div className="w-full flex-1 min-w-0 space-y-3.5">
-                  {/* Message 1: Text Hook */}
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs text-slate-500 dark:text-zinc-400">
-                      <span className="font-semibold text-zinc-800 dark:text-zinc-200">
-                        Message 1: Text Hook
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-[10px]">{editWaMsg1.length} chars</span>
-                        <button
-                          type="button"
-                          onClick={() => copyText(editWaMsg1, "Message 1")}
-                          className="bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-lg px-2 py-1 text-[11px] font-medium cursor-pointer flex items-center gap-1 transition-all"
-                        >
-                          <Copy className="w-3 h-3 text-slate-400" /> Copy
-                        </button>
-                      </div>
-                    </div>
-                    <textarea
-                      value={editWaMsg1}
-                      onChange={(e) => setEditWaMsg1(e.target.value)}
-                      rows={6}
-                      placeholder="WhatsApp Message 1 (Text hook)..."
-                      className="w-full bg-slate-50/60 dark:bg-white/[0.03] focus:bg-white dark:focus:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 focus:border-zinc-900 dark:focus:border-zinc-400 rounded-xl p-3 text-xs text-zinc-800 dark:text-zinc-200 leading-relaxed transition-all resize-y font-normal"
-                    />
-                  </div>
-
-                  {/* Message 2: Video Caption & 3 Design Links */}
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs text-slate-500 dark:text-zinc-400">
-                      <span className="font-semibold text-zinc-800 dark:text-zinc-200">
-                        Message 2: Video Caption &amp; 3 Design Links
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-[10px]">{editWaMsg2.length} chars</span>
-                        <button
-                          type="button"
-                          onClick={handleCopyMessage2}
-                          className="bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-lg px-2 py-1 text-[11px] font-medium cursor-pointer flex items-center gap-1 transition-all"
-                          title="Press '3' to copy Message 2"
-                        >
-                          <Copy className="w-3 h-3 text-slate-400" /> Copy (3)
-                        </button>
-                      </div>
-                    </div>
-                    <textarea
-                      value={editWaMsg2}
-                      onChange={(e) => setEditWaMsg2(e.target.value)}
-                      rows={12}
-                      placeholder="WhatsApp Message 2 (Video caption & links)..."
-                      className="w-full bg-slate-50/60 dark:bg-white/[0.03] focus:bg-white dark:focus:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 focus:border-zinc-900 dark:focus:border-zinc-400 rounded-xl p-3 text-xs text-zinc-800 dark:text-zinc-200 leading-relaxed transition-all resize-y font-normal"
-                    />
-                  </div>
-
-                  {/* Unified Bottom Action Dock */}
-                  <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-white/[0.06]">
-                    {/* Row 1: Manual Fast-Dispatch Bar */}
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
-                      {/* Left: Save Messages & Reset */}
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={saveMessages}
-                          disabled={savingDeck}
-                          className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-700 dark:text-zinc-300 transition-all cursor-pointer disabled:opacity-50"
-                        >
-                          <Save className="w-3.5 h-3.5" />
-                          <span>Save Messages</span>
-                        </button>
-
-                        {selectedClinic.has_custom_edits && (
-                          <button
-                            type="button"
-                            onClick={resetMessages}
-                            disabled={savingDeck}
-                            className="flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-zinc-800 dark:hover:text-white transition-colors cursor-pointer disabled:opacity-50"
-                          >
-                            <RotateCcw className="w-3 h-3" />
-                            <span>Reset to Default</span>
-                          </button>
-                        )}
-                      </div>
-
-                      {/* Right: 2-Button Action Group (Open WhatsApp + Mark Sent & Next) */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1 sm:max-w-md">
-                        {/* Open WhatsApp (1) */}
-                        <button
-                          type="button"
-                          onClick={handleOpenWhatsApp}
-                          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-zinc-900 dark:text-white border border-slate-200/90 dark:border-zinc-700 text-xs font-semibold shadow-xs transition-all cursor-pointer"
-                          title={hubMode === "followup" ? "Press '1' to open WhatsApp with Follow-Up message" : "Press '1' to open WhatsApp with Message 1"}
-                        >
-                          <MessageCircle className="w-4 h-4 text-emerald-500" />
-                          <span>{hubMode === "followup" ? "Open Follow-Up" : "Open WhatsApp"}</span>
-                          <span className="bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400 border border-slate-200 dark:border-zinc-700 rounded px-1.5 py-0.5 font-mono text-[10px]">
-                            1
-                          </span>
-                        </button>
-
-                        {/* Mark Sent & Next (4 / Space) */}
-                        <button
-                          type="button"
-                          onClick={handleMarkSentAndAdvance}
-                          disabled={togglingSent}
-                          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:text-zinc-900 text-xs font-semibold shadow-xs transition-all cursor-pointer disabled:opacity-50"
-                          title="Press '4' or Spacebar to mark as Sent and advance"
-                        >
-                          <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600" />
-                          <span>{hubMode === "followup" ? "Follow-Up Sent & Next" : "Mark Sent & Next"}</span>
-                          <span className="bg-zinc-800 text-zinc-300 dark:bg-zinc-200 dark:text-zinc-700 border border-zinc-700 dark:border-zinc-300 rounded px-1.5 py-0.5 font-mono text-[10px]">
-                            Space
-                          </span>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Row 2: Send to This Clinic Only Command Bar */}
-                    <button
-                      type="button"
-                      onClick={() => handleRunCloser("whatsapp", dryRunMode, selectedClinic.id, effectiveBatchId)}
-                      className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-slate-100 hover:bg-zinc-900 hover:text-white dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 border border-slate-200/90 dark:border-zinc-700 text-xs font-semibold transition-all cursor-pointer group"
-                    >
-                      <Send className="w-3.5 h-3.5 text-slate-500 group-hover:text-white transition-colors" />
-                      <span>{hubMode === "followup" ? "1-Click Send Follow-Up to This Clinic" : "Send to This Clinic Only"}</span>
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 group-hover:bg-amber-400/30 group-hover:text-amber-200 transition-colors">
-                        {dryRunMode ? "DRY-RUN" : "LIVE"}
-                      </span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Right Side (3/12 width): Unified BATCH 1 QUEUE Panel */}
-        <div className="lg:col-span-3 p-4 rounded-2xl bg-white dark:bg-[#18181B] border border-slate-200/80 dark:border-[#27272A] shadow-xs space-y-3.5">
-          {/* Header */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 min-w-0">
-              <Layers className="w-4 h-4 text-zinc-500 shrink-0" />
-              <span className="text-xs font-bold text-zinc-900 dark:text-white uppercase tracking-wider truncate">
-                {queueTitle}
-              </span>
-            </div>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 font-bold shrink-0">
-              {filteredClinics.length} / {batchClinics.length}
-            </span>
-          </div>
-
-          {/* Search Input */}
-          <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
-            <input
-              value={queueSearch}
-              onChange={(e) => setQueueSearch(e.target.value)}
-              placeholder="Search clinic, doctor, phone..."
-              className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-zinc-500"
-            />
-          </div>
-
-          {/* Filter Tabs: Monochromatic active tab */}
-          <div className="flex gap-1.5">
-            {QUEUE_FILTERS.map((f) => (
-              <button
-                key={f.key}
-                type="button"
-                onClick={() => setQueueFilter(f.key)}
-                className={`flex-1 py-1 rounded-lg text-[10px] font-mono font-bold border transition-all cursor-pointer ${
-                  queueFilter === f.key
-                    ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-2xs"
-                    : "bg-slate-50 dark:bg-white/[0.03] text-slate-600 dark:text-zinc-400 border-slate-200 dark:border-white/[0.06] hover:text-zinc-900 dark:hover:text-white"
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Scrollable Clinic List */}
-          <div className="max-h-[600px] overflow-y-auto space-y-2 pr-1 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-            {filteredClinics.length === 0 && (
-              <div className="text-xs text-slate-400 text-center py-10">
-                {hubMode === "followup"
-                  ? "No follow-ups pending or upcoming."
-                  : "No clinics match this filter."}
-              </div>
-            )}
-            {filteredClinics.map((c) => {
-              const isActive = c.id === selectedClinicId;
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setSelectedClinicId(c.id)}
-                  className={`w-full text-left p-3 rounded-xl border transition-all cursor-pointer ${
-                    isActive
-                      ? "bg-slate-50/90 dark:bg-zinc-800/80 border-2 border-zinc-900 dark:border-white shadow-2xs"
-                      : "bg-white dark:bg-zinc-900 hover:bg-slate-50/60 dark:hover:bg-zinc-800/40 border border-slate-200/80 dark:border-zinc-800"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-start gap-2 min-w-0">
-                      <span
-                        className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${
-                          c.is_sent ? "bg-emerald-500" : "bg-amber-400"
-                        }`}
-                      />
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                          {c.name}
-                        </div>
-                        <div className="text-[10px] text-slate-500 dark:text-zinc-400 truncate">
-                          {c.doctor}
-                          {c.locality ? ` · ${c.locality}` : ""}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                    {c.has_video && (
-                      <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-500/30">
-                        MP4 ✓
-                      </span>
-                    )}
-                    {c.has_custom_edits && (
-                      <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30">
-                        Edited
-                      </span>
-                    )}
-                    <span
-                      className={`ml-auto text-[9px] font-mono font-bold px-1.5 py-0.5 rounded ${
-                        c.is_sent
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200/60 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/30 font-semibold"
-                          : "bg-slate-100 text-slate-600 dark:bg-zinc-800 dark:text-zinc-400 font-medium"
-                      }`}
-                    >
-                      {c.is_sent ? "SENT ✓" : "QUEUED"}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <OutreachHubQueuePanel
+          queueTitle={queueTitle}
+          filteredClinics={filteredClinics}
+          totalBatchClinics={batchClinics.length}
+          queueSearch={queueSearch}
+          setQueueSearch={setQueueSearch}
+          queueFilter={queueFilter}
+          setQueueFilter={setQueueFilter}
+          hubMode={hubMode}
+          selectedClinicId={selectedClinicId}
+          setSelectedClinicId={setSelectedClinicId}
+        />
       </div>
     </div>
   );
