@@ -42,6 +42,8 @@ import {
 import { OutreachHubWorkspace } from "./OutreachHubWorkspace";
 import { OutreachHubQueuePanel } from "./OutreachHubQueuePanel";
 import { OutreachHubLauncherBar } from "./OutreachHubLauncherBar";
+import { useOutreachHubActions } from "./useOutreachHubActions";
+import { useOutreachHubBatches } from "./useOutreachHubBatches";
 
 export function OutreachHubSubpage() {
   const {
@@ -58,253 +60,39 @@ export function OutreachHubSubpage() {
 
   const dryRunMode = activeHustle?.channel_limits?.dry_run !== false;
 
-  // Batch state
-  const [batchMeta, setBatchMeta] = useState<BatchMeta | null>(null);
-  const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
-  const [batchLoading, setBatchLoading] = useState<boolean>(false);
-  const [rebalancing, setRebalancing] = useState<boolean>(false);
-
-  // Clinics for the currently selected batch
-  const [batchClinics, setBatchClinics] = useState<BatchClinic[]>([]);
-
-  // Unified Terminal & Outreach Channel Tab
-  const [channelTab, setChannelTab] = useState<"whatsapp" | "email" | "instagram">("whatsapp");
-
-  // Outreach / Follow-Up Switcher Mode (3.4)
-  const [hubMode, setHubMode] = useState<"outreach" | "followup">("outreach");
-
-  // Dispatch workspace state
-  const [selectedClinicId, setSelectedClinicId] = useState<number | null>(null);
-  const [queueSearch, setQueueSearch] = useState<string>("");
-  const [queueFilter, setQueueFilter] = useState<QueueFilter>("all");
-
-  const [editPhone, setEditPhone] = useState<string>("");
-  const [editWaMsg1, setEditWaMsg1] = useState<string>("");
-  const [editWaMsg2, setEditWaMsg2] = useState<string>("");
-  const [savingDeck, setSavingDeck] = useState<boolean>(false);
-  const [togglingSent, setTogglingSent] = useState<boolean>(false);
-
-  const latestBatchReqRef = useRef<number>(0);
-
-  const fetchBatchMeta = useCallback(async () => {
-    setBatchLoading(true);
-    try {
-      const res = await apiFetch<BatchMeta & { clinics: BatchClinic[] }>(
-        `/api/batch?hustle_id=${activeHustleId}`
-      );
-      const meta: BatchMeta = {
-        batch_size: res.batch_size,
-        batches: res.batches,
-        active_batch_id: res.active_batch_id,
-      };
-      setBatchMeta(meta);
-
-      const oldestId = getOldestBatchId(meta.batches);
-
-      setSelectedBatchId((prev) => {
-        if (prev && meta.batches.some((b) => b.batch_id === prev)) return prev;
-        return meta.active_batch_id || oldestId;
-      });
-    } catch {
-      // Non-fatal
-    } finally {
-      setBatchLoading(false);
-    }
-  }, [activeHustleId]);
-
-  const fetchBatchClinics = useCallback(async (batchId: string) => {
-    const reqId = ++latestBatchReqRef.current;
-    setBatchLoading(true);
-    try {
-      const res = await apiFetch<BatchMeta & { clinics: BatchClinic[] }>(
-        `/api/batch?hustle_id=${activeHustleId}&batch_id=${encodeURIComponent(batchId)}`
-      );
-      if (reqId !== latestBatchReqRef.current) return;
-      setBatchClinics(Array.isArray(res.clinics) ? res.clinics : []);
-      setBatchMeta({
-        batch_size: res.batch_size,
-        batches: res.batches,
-        active_batch_id: res.active_batch_id,
-      });
-    } catch {
-      // Non-fatal - keep previous clinics
-    } finally {
-      if (reqId === latestBatchReqRef.current) {
-        setBatchLoading(false);
-      }
-    }
-  }, [activeHustleId]);
-
-  useEffect(() => {
-    fetchBatchMeta();
-  }, [fetchBatchMeta]);
-
-  // Whenever selected batch changes, load its clinics
-  useEffect(() => {
-    if (selectedBatchId) {
-      fetchBatchClinics(selectedBatchId);
-    }
-  }, [selectedBatchId, fetchBatchClinics]);
-
-  // Refresh batch meta after outreach finishes
-  useEffect(() => {
-    if (!isOutreachRunning) {
-      if (selectedBatchId) {
-        fetchBatchClinics(selectedBatchId);
-      } else {
-        fetchBatchMeta();
-      }
-    }
-  }, [isOutreachRunning, selectedBatchId, fetchBatchClinics, fetchBatchMeta]);
-
-  const handleRebalance = async () => {
-    setRebalancing(true);
-    try {
-      await autopilotApi.rebalanceBatches(activeHustleId, true);
-      notify("Leads re-batched successfully!");
-      await fetchBatchMeta();
-      if (selectedBatchId) {
-        await fetchBatchClinics(selectedBatchId);
-      }
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Re-batch failed", "err");
-    } finally {
-      setRebalancing(false);
-    }
-  };
-
-  // Batches filtered according to hub mode (Outreach vs Follow-Up)
-  // Invariants:
-  // 1. Remove all-lost batches completely from Outreach and Cockpit dropdowns.
-  // 2. In Outreach mode: show ONLY batches that have Demo Ready leads (demo_ready_count > 0 or has package_ready/video),
-  //    and exclude batches that are entirely unbuilt discovered leads (discovered === total).
-  // 3. In Follow-Up mode: show ONLY batches that have a follow-up due today, upcoming, or overdue — and clearly label each as Upcoming or Overdue.
-  const displayedBatchOptions = useMemo(() => {
-    const allBatches = batchMeta?.batches || [];
-    const nonLostBatches = allBatches.filter((b) => {
-      if (b.batch_id.startsWith("LOST-BATCH-")) return false;
-      if (b.is_all_lost) return false;
-      if (b.total > 0 && b.lost_count === b.total) return false;
-      const stageLost = (b.stage_counts?.lost ?? 0) + (b.stage_counts?.closed_lost ?? 0);
-      if (b.total > 0 && stageLost === b.total) return false;
-      return true;
-    });
-
-    if (hubMode === "outreach") {
-      // Outreach dropdown = Demo Ready only (not unbuilt discovered leads)
-      // Must have demo-ready leads (demo_ready_count > 0 or package_ready > 0) AND not be 100% discovered leads.
-      const demoReadyBatches = nonLostBatches.filter((b) => {
-        if (b.total <= 0) return false;
-        const discoveredCount = b.stage_counts?.discovered ?? 0;
-        const pkgReadyCount = b.stage_counts?.package_ready ?? 0;
-        const queuedCount = b.stage_counts?.queued ?? 0;
-        const sentCount = b.sent ?? 0;
-        const demoReady = typeof b.demo_ready_count === "number" ? b.demo_ready_count : (pkgReadyCount + queuedCount + sentCount);
-
-        // Exclude batches that have zero demo ready leads or are 100% discovered
-        if (demoReady <= 0) return false;
-        if (discoveredCount >= b.total) return false;
-
-        // Non-lost batches that have NOT been outreached for the first time yet (or have unsent ready leads)
-        return b.sent === 0 || b.ready_unsent > 0;
-      });
-
-      return demoReadyBatches.map((b) => {
-        const demoCount = typeof b.demo_ready_count === "number" ? b.demo_ready_count : (b.stage_counts?.package_ready ?? 0);
-        return {
-          value: b.batch_id,
-          label: `${b.batch_id} (${demoCount} demo ready · ${b.ready_unsent} unsent / ${b.total})`,
-        };
-      });
-    } else {
-      // Follow-Up mode: show only batches that have follow-up due today, upcoming, or overdue
-      const fupBatches = nonLostBatches.filter((b) => {
-        const hasDueToday = (b.followup_due_today ?? 0) > 0;
-        const hasOverdue = (b.followup_overdue ?? 0) > 0;
-        const hasUpcoming = (b.followup_upcoming ?? 0) > 0;
-        const hasTotalFup = (b.followup_count ?? 0) > 0;
-        return hasDueToday || hasOverdue || hasUpcoming || hasTotalFup;
-      });
-
-      return fupBatches.map((b) => {
-        const overdueCount = b.followup_overdue ?? 0;
-        const dueTodayCount = b.followup_due_today ?? 0;
-        const upcomingCount = b.followup_upcoming ?? 0;
-
-        let statusLabel = "Upcoming";
-        if (overdueCount > 0) {
-          statusLabel = "Overdue";
-        } else if (dueTodayCount > 0) {
-          statusLabel = "Due Today";
-        } else if (upcomingCount > 0) {
-          statusLabel = "Upcoming";
-        }
-
-        const totalFup = overdueCount + dueTodayCount + upcomingCount || b.followup_count || b.sent;
-        return {
-          value: b.batch_id,
-          label: `${b.batch_id} [${statusLabel}] (${totalFup} follow-ups)`,
-        };
-      });
-    }
-  }, [batchMeta, hubMode]);
-
-  // Adjust selected batch when switching hub mode or when displayedBatchOptions change
-  useEffect(() => {
-    if (!displayedBatchOptions.length) {
-      if (selectedBatchId !== null) {
-        setSelectedBatchId(null);
-      }
-      setBatchClinics([]);
-      setSelectedClinicId(null);
-      return;
-    }
-    const currentValid = displayedBatchOptions.some((opt) => opt.value === selectedBatchId);
-    if (!currentValid) {
-      setSelectedBatchId(displayedBatchOptions[0].value);
-    }
-  }, [displayedBatchOptions, selectedBatchId]);
-
-  // Check if any follow-ups exist across all batches in the workspace
-  const hasAvailableFollowups = useMemo(() => {
-    const allBatches = batchMeta?.batches || [];
-    return allBatches.some((b) => {
-      if (b.is_all_lost) return false;
-      const dueToday = (b.followup_due_today ?? 0) > 0;
-      const overdue = (b.followup_overdue ?? 0) > 0;
-      const upcoming = (b.followup_upcoming ?? 0) > 0;
-      const totalFup = (b.followup_count ?? 0) > 0;
-      return dueToday || overdue || upcoming || totalFup;
-    });
-  }, [batchMeta]);
-
-  // Handler to switch to Follow-Up tab: checks if any follow-ups are due/upcoming BEFORE switching
-  const handleSwitchToFollowup = useCallback(() => {
-    if (!hasAvailableFollowups) {
-      notify("No follow-ups due or upcoming");
-      return;
-    }
-    setHubMode("followup");
-  }, [hasAvailableFollowups, notify]);
-
-  // Stop loading and notify when in follow-up mode with 0 follow-ups
-  const prevFollowupNotifiedRef = useRef<boolean>(false);
-  useEffect(() => {
-    if (hubMode === "followup") {
-      const hasFollowups = displayedBatchOptions.length > 0;
-      if (!hasFollowups) {
-        setBatchLoading(false);
-        if (!prevFollowupNotifiedRef.current) {
-          notify("No follow-ups due or upcoming");
-          prevFollowupNotifiedRef.current = true;
-        }
-      } else {
-        prevFollowupNotifiedRef.current = false;
-      }
-    } else {
-      prevFollowupNotifiedRef.current = false;
-    }
-  }, [hubMode, displayedBatchOptions.length, notify]);
+  const {
+    batchMeta,
+    selectedBatchId,
+    setSelectedBatchId,
+    batchLoading,
+    rebalancing,
+    batchClinics,
+    channelTab,
+    setChannelTab,
+    hubMode,
+    setHubMode,
+    selectedClinicId,
+    setSelectedClinicId,
+    queueSearch,
+    setQueueSearch,
+    queueFilter,
+    setQueueFilter,
+    editPhone,
+    setEditPhone,
+    editWaMsg1,
+    setEditWaMsg1,
+    editWaMsg2,
+    setEditWaMsg2,
+    savingDeck,
+    setSavingDeck,
+    togglingSent,
+    setTogglingSent,
+    fetchBatchMeta,
+    fetchBatchClinics,
+    handleRebalance,
+    displayedBatchOptions,
+    handleSwitchToFollowup,
+  } = useOutreachHubBatches({ activeHustleId, isOutreachRunning, notify });
 
   const activeBatchInfo = batchMeta?.batches.find((b) => b.batch_id === selectedBatchId) ?? null;
   const effectiveBatchId = selectedBatchId ?? (displayedBatchOptions.length ? displayedBatchOptions[0].value : undefined);
@@ -442,224 +230,30 @@ export function OutreachHubSubpage() {
     if (selectedClinic) syncDeckFrom(selectedClinic);
   }, [selectedClinicId, selectedClinic, syncDeckFrom]);
 
-  const copyText = useCallback(
-    async (text: string, label: string) => {
-      try {
-        await navigator.clipboard.writeText(text);
-        notify(`${label} copied`);
-      } catch {
-        notify("Copy failed", "err");
-      }
-    },
-    [notify]
-  );
-
-  const saveContact = async () => {
-    if (!selectedClinic) return;
-    setSavingDeck(true);
-    try {
-      await postJson("/api/update-clinic-contact", {
-        id: selectedClinic.id,
-        primary_phone: editPhone,
-        email: selectedClinic.email || "",
-        ig_handle: selectedClinic.ig_handle || "",
-        target_channel: selectedClinic.target_channel || "whatsapp",
-      });
-      notify("Phone updated successfully");
-      await fetchBatchClinics(effectiveBatchId || selectedClinic.batch_id);
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Save phone failed", "err");
-    } finally {
-      setSavingDeck(false);
-    }
-  };
-
-  const saveMessages = async () => {
-    if (!selectedClinic) return;
-    setSavingDeck(true);
-    try {
-      await postJson("/api/update-messages", {
-        id: selectedClinic.id,
-        wa_msg1: editWaMsg1,
-        wa_msg2: editWaMsg2,
-        email_subject: selectedClinic.email_subject || "",
-        email_body: selectedClinic.email_body || "",
-        ig_dm_invite: selectedClinic.ig_dm_invite || "",
-      });
-      notify("WhatsApp messages saved for this clinic");
-      await fetchBatchClinics(effectiveBatchId || selectedClinic.batch_id);
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Save messages failed", "err");
-    } finally {
-      setSavingDeck(false);
-    }
-  };
-
-  const resetMessages = async () => {
-    if (!selectedClinic) return;
-    setSavingDeck(true);
-    try {
-      await postJson("/api/reset-messages", { id: selectedClinic.id });
-      const targetBatch = effectiveBatchId || selectedClinic.batch_id;
-      const res = await apiFetch<BatchMeta & { clinics: BatchClinic[] }>(
-        `/api/batch?hustle_id=${activeHustleId}&batch_id=${encodeURIComponent(targetBatch)}`
-      );
-      const clinics = Array.isArray(res.clinics) ? res.clinics : [];
-      setBatchClinics(clinics);
-      const fresh = clinics.find((c) => c.id === selectedClinic.id);
-      if (fresh) syncDeckFrom(fresh);
-      notify("Messages reset to default");
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Reset failed", "err");
-    } finally {
-      setSavingDeck(false);
-    }
-  };
-
-  const toggleSent = async () => {
-    if (!selectedClinic) return;
-    setTogglingSent(true);
-    try {
-      if (selectedClinic.is_sent) {
-        await postJson("/api/unmark-sent", { id: selectedClinic.id, channel: selectedClinic.target_channel });
-        notify("Marked as unsent");
-      } else {
-        await postJson("/api/mark-sent", { id: selectedClinic.id, channel: selectedClinic.target_channel });
-        notify("Marked as sent ✓");
-      }
-      await fetchBatchClinics(effectiveBatchId || selectedClinic.batch_id);
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Update failed", "err");
-    } finally {
-      setTogglingSent(false);
-    }
-  };
-
-  // Keyboard action: Open WhatsApp with Message 1
-  const handleOpenWhatsApp = useCallback(() => {
-    if (!selectedClinic) return;
-    const rawPhone = editPhone || selectedClinic.primary_phone || selectedClinic.phone || "";
-    const cleanPhone = rawPhone.replace(/\D/g, "");
-    if (!cleanPhone) {
-      notify("No phone number available for this clinic", "err");
-      return;
-    }
-    const msg = editWaMsg1;
-    const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
-    window.open(url, "_blank");
-    notify("Opened WhatsApp with Message 1 pre-filled");
-  }, [selectedClinic, editPhone, editWaMsg1, notify]);
-
-  // Keyboard action: Copy Video recording to clipboard
-  const handleCopyVideo = useCallback(async () => {
-    if (!selectedClinic) return;
-    try {
-      const res = await apiFetch<{
-        ok: boolean;
-        path?: string;
-        filename?: string;
-        file_url?: string;
-        copied_system?: boolean;
-        message?: string;
-      }>(`/api/leads/${selectedClinic.id}/copy-video`, { method: "POST" });
-
-      if (res?.path) {
-        try {
-          await navigator.clipboard.writeText(res.path);
-        } catch {
-          // Non-fatal
-        }
-        notify(`Video file copied (${res.filename || "MP4"}). Ready to paste!`);
-      } else {
-        notify("No walkthrough video found for this clinic", "err");
-      }
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Copy video failed", "err");
-    }
-  }, [selectedClinic, notify]);
-
-  // Keyboard action: Copy Message 2
-  const handleCopyMessage2 = useCallback(async () => {
-    if (!selectedClinic) return;
-    const msg = editWaMsg2;
-    if (!msg) {
-      notify("Message 2 is empty", "err");
-      return;
-    }
-    await copyText(msg, "Message 2");
-  }, [selectedClinic, editWaMsg2, copyText, notify]);
-
-  // Keyboard action: Mark as Sent and advance
-  const handleMarkSentAndAdvance = useCallback(async () => {
-    if (!selectedClinic) return;
-    setTogglingSent(true);
-    try {
-      const wasSent = selectedClinic.is_sent;
-      if (wasSent) {
-        await postJson("/api/unmark-sent", { id: selectedClinic.id, channel: selectedClinic.target_channel });
-        notify("Marked as unsent");
-      } else {
-        await postJson("/api/mark-sent", { id: selectedClinic.id, channel: selectedClinic.target_channel });
-        notify("Marked as sent ✓");
-
-        // Auto-advance to next clinic in current list
-        const currentIndex = filteredClinics.findIndex((c) => c.id === selectedClinic.id);
-        if (currentIndex !== -1 && currentIndex + 1 < filteredClinics.length) {
-          setSelectedClinicId(filteredClinics[currentIndex + 1].id);
-        }
-      }
-      await fetchBatchClinics(effectiveBatchId || selectedClinic.batch_id);
-    } catch (err) {
-      notify(err instanceof Error ? err.message : "Update failed", "err");
-    } finally {
-      setTogglingSent(false);
-    }
-  }, [selectedClinic, filteredClinics, fetchBatchClinics, effectiveBatchId, notify]);
-
-  // Keyboard shortcut listener
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target) {
-        const tag = target.tagName?.toLowerCase();
-        if (tag === "input" || tag === "textarea" || tag === "select" || target.isContentEditable) {
-          return;
-        }
-      }
-
-      if (!selectedClinic) return;
-
-      if (e.key === "1") {
-        e.preventDefault();
-        handleOpenWhatsApp();
-      } else if (e.key === "2") {
-        e.preventDefault();
-        handleCopyVideo();
-      } else if (e.key === "3") {
-        e.preventDefault();
-        handleCopyMessage2();
-      } else if (e.key === "4" || e.code === "Space") {
-        e.preventDefault();
-        handleMarkSentAndAdvance();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [selectedClinic, handleOpenWhatsApp, handleCopyVideo, handleCopyMessage2, handleMarkSentAndAdvance]);
-
-  const handleSimulateSend = (channel: "WA" | "EMAIL" | "FALLBACK") => {
-    if (channel === "WA") {
-      handleRunCloser("whatsapp", dryRunMode, undefined, effectiveBatchId);
-      notify(`Dispatched WhatsApp ${dryRunMode ? "dry-run" : "live"} payload (${effectiveBatchId ?? "auto"})!`);
-    } else if (channel === "EMAIL") {
-      handleRunCloser("email", dryRunMode, undefined, effectiveBatchId);
-      notify(`Sent cold email ${dryRunMode ? "preview" : "outbound"} (${effectiveBatchId ?? "auto"})!`);
-    } else {
-      handleRunCloser("instagram", dryRunMode, undefined, effectiveBatchId);
-      notify("Executed Instagram DM fallback rule successfully!");
-    }
-  };
+  const {
+    copyText,
+    saveContact,
+    saveMessages,
+    handleOpenWhatsApp,
+    handleCopyVideo,
+    handleCopyMessage2,
+    handleMarkSentAndAdvance,
+    handleSimulateSend,
+  } = useOutreachHubActions({
+    selectedClinic,
+    filteredClinics,
+    effectiveBatchId,
+    editPhone,
+    editWaMsg1,
+    editWaMsg2,
+    dryRunMode,
+    setSavingDeck,
+    setTogglingSent,
+    setSelectedClinicId,
+    fetchBatchClinics,
+    handleRunCloser,
+    notify,
+  });
 
   return (
     <div className="space-y-4">
@@ -712,7 +306,7 @@ export function OutreachHubSubpage() {
           saveContact={saveContact}
           savingDeck={savingDeck}
           setSelectedLeadId={setSelectedLeadId}
-          toggleSent={toggleSent}
+          toggleSent={handleMarkSentAndAdvance}
           togglingSent={togglingSent}
           handleCopyVideo={handleCopyVideo}
           editWaMsg1={editWaMsg1}
@@ -722,7 +316,13 @@ export function OutreachHubSubpage() {
           copyText={copyText}
           handleCopyMessage2={handleCopyMessage2}
           saveMessages={saveMessages}
-          resetMessages={resetMessages}
+          resetMessages={() => {
+            if (!selectedClinic) return;
+            const c = selectedClinic as typeof selectedClinic & { wa_message_1?: string; wa_message_2?: string };
+            setEditWaMsg1(c.wa_message_1 || "");
+            setEditWaMsg2(c.wa_message_2 || "");
+            notify("Reset messages to saved values");
+          }}
           handleOpenWhatsApp={handleOpenWhatsApp}
           handleMarkSentAndAdvance={handleMarkSentAndAdvance}
           handleRunCloser={handleRunCloser}
