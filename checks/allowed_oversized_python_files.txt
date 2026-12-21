@@ -1,17 +1,2 @@
 # Shrink-only allowlist for existing tracked Python files over 450 lines.
 # Do not add new entries; remove entries as oversized files are split.
-backend/app/agents.py
-backend/app/autopilot/build/factory_service.py
-backend/app/autopilot/discovery/localities.py
-backend/app/models/entities.py
-backend/app/services/assistant_service.py
-backend/app/services/pipeline_service.py
-backend/app/services/rag_service.py
-backend/mcp_server.py
-backend/scripts/import_historical_leads.py
-engines/dental-clinic-engine/scripts/build_batch_clients.py
-tests/backend/mock_seed.py
-tests/backend/test_autopilot_discovery_phase1.py
-tests/backend/test_milestone1_adversarial.py
-tests/backend/test_milestone4_ui_invariants_challenger.py
-tests/backend/test_milestone7_adversarial_challenger.py

@@ -40,3 +40,19 @@ def test_checks_lint_missing_eslint_exits_nonzero(tmp_path):
 def test_frontend_npm_run_lint_passes_and_enforces_suppressions():
     res = subprocess.run(["npm", "run", "lint"], cwd=ROOT / "frontend", capture_output=True, text=True)
     assert res.returncode == 0, res.stdout + res.stderr
+
+
+def test_empty_hardening_allowlists():
+    """Lock all Phase 2 hardening allowlists at zero entries."""
+    allowlists = [
+        ROOT / "checks" / "allowed_oversized_python_files.txt",
+        ROOT / "checks" / "allowed_oversized_ts_files.txt",
+        ROOT / "checks" / "allowed_boundary_violations.txt",
+    ]
+    for path in allowlists:
+        entries = [
+            line.strip()
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        assert entries == [], f"Expected empty allowlist {path.name}, found: {entries}"
