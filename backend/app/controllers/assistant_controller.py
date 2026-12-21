@@ -3,7 +3,7 @@ from typing import Any, Dict, Iterator, Optional
 from sqlalchemy.orm import Session
 
 from app.schemas.hustle import ProblemReportCreate, TelegramCommandRequest
-from app.services.assistant_service import AssistantService
+from app.services import AssistantService
 
 
 class AssistantController:

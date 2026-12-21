@@ -7,6 +7,7 @@ from .localities import LOCALITY_PRESETS, Locality, resolve_locality
 from .practo import PractoDiscoveryProvider
 from .waterfall import CandidateStream
 
+from .engine import DiscoveryEngine, DiscoveryRunResult, LeadStore
 from .service import STAGING_BUFFER_CEILING, DiscoveryService
 
 __all__ = [
@@ -24,6 +25,9 @@ __all__ = [
     "CandidateStream",
     "DiscoveryDeduplicator",
     "RejectionCache",
+    "DiscoveryEngine",
+    "DiscoveryRunResult",
+    "LeadStore",
     "DiscoveryService",
     "STAGING_BUFFER_CEILING",
 ]

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any, Optional
 from pydantic import BaseModel, Field
 
 from app.autopilot.research.entity_match import verify_search_entity_match
-from app.llm.client import LLMClient
+from app.llm import LLMClient
 
 if TYPE_CHECKING:
     from app.autopilot.research.engine import WebSearchProvider

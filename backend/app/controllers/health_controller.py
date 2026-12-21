@@ -2,7 +2,7 @@ from typing import Any, Dict
 
 from sqlalchemy.orm import Session
 
-from app.services.health_service import HealthService
+from app.services import HealthService
 
 
 class HealthController:

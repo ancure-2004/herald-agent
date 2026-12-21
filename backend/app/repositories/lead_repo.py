@@ -4,7 +4,7 @@ from typing import Any, Dict, List, Optional, Union
 from sqlalchemy.orm import Session, joinedload, noload, selectinload
 
 from app.models.entities import Lead, LeadFact, Message, Stage
-from app.services.cache_manager import get_cache_manager
+from app.services import get_cache_manager
 
 
 class LeadRepository:

@@ -2,7 +2,7 @@ from typing import Any, Dict, Optional
 
 from sqlalchemy.orm import Session
 
-from app.services.agent_service import AgentService
+from app.services import AgentService
 
 
 class AgentController:

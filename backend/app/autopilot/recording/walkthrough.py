@@ -15,8 +15,7 @@ from app.autopilot.log_tags import TAG_ERROR, TAG_MP4, TAG_VIDEO
 from app.autopilot.recording.naming import recording_name
 from app.autopilot.settings import get_autopilot_settings
 from app.models.entities import Lead, Package, Stage
-from app.services.event_bus import broadcast_sse, emit_pipeline_step
-from app.services.lead_service import LeadService
+from app.services import LeadService, broadcast_sse, emit_pipeline_step
 
 logger = logging.getLogger("personal_os.autopilot.recording.walkthrough")
 

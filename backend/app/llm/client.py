@@ -4,7 +4,7 @@ from typing import Any, Protocol, TypeVar, runtime_checkable
 
 from pydantic import BaseModel
 
-from app.services.ai_providers.local_cli import LocalCLIProvider
+from app.services import LocalCLIProvider
 
 T = TypeVar("T", bound=BaseModel)
 

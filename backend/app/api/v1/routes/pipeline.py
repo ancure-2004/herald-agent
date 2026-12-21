@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_db
 from app.autopilot.runs.job_manager import JobManager
 from app.controllers.pipeline_controller import PipelineController
-from app.services.event_bus import emit_terminal_log, is_autopilot_running
+from app.services import emit_terminal_log, is_autopilot_running
 
 router = APIRouter(tags=["Pipeline & Autopilot"])
 
@@ -362,7 +362,7 @@ def get_cockpit_state(hustle_id: int = Query(1), db: Session = Depends(get_db)):
 @router.get("/cockpit/attention")
 def get_cockpit_attention(hustle_id: int = Query(1), db: Session = Depends(get_db)):
     """Surfaces items requiring immediate attention across 4 distinct dashboards in <5s."""
-    from app.services.cockpit_service import CockpitService
+    from app.services import CockpitService
 
     return CockpitService.get_attention_dashboards(db, hustle_id=hustle_id)
 
@@ -374,7 +374,7 @@ def auto_close_unreplied(
     db: Session = Depends(get_db),
 ):
     """Explicitly transition unreplied leads (>7 days) to CLOSED_LOST."""
-    from app.services.lead_service import LeadService
+    from app.services import LeadService
 
     transitioned = LeadService.auto_transition_unreplied_to_closed_lost(
         db, hustle_id=hustle_id, dry_run=dry_run

@@ -4,7 +4,7 @@ from app.autopilot.recording.link_verifier import sync_verified_links_to_batch_j
 from app.autopilot.recording.walkthrough import record_walkthrough_batch
 from app.autopilot.runs.context import RunContext
 from app.models.entities import Lead
-from app.services.event_bus import emit_pipeline_step
+from app.services import emit_pipeline_step
 
 
 def stage_recording(

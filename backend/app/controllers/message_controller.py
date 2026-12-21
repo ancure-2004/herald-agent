@@ -9,7 +9,7 @@ from app.schemas.message import (
     MessageSendRequest,
     OutboxApproveRequest,
 )
-from app.services.message_service import MessageService
+from app.services import MessageService
 
 
 class MessageController:

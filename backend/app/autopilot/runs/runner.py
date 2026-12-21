@@ -26,7 +26,7 @@ from app.autopilot.settings import get_autopilot_settings
 from app.autopilot.types import Candidate, RunOptions, VerifiedCandidate
 from app.db.schema_migrations import ensure_schema_columns
 from app.models.entities import Hustle, Lead, RunLog, Stage
-from app.services.event_bus import emit_pipeline_step, set_autopilot_running
+from app.services import emit_pipeline_step, set_autopilot_running
 
 logger = logging.getLogger("personal_os.autopilot.runner")
 

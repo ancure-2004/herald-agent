@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 
 from app.autopilot.config import FORBIDDEN_MEDICAL_CLAIMS
 from app.autopilot.research.engine import ClinicResearchFacts
-from app.llm.client import LLMClient
+from app.llm import LLMClient
 
 SCHEMA_VERSION = "1.0"
 

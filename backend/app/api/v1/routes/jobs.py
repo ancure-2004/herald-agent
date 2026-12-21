@@ -5,7 +5,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Query
 
 from app.core.exceptions import NotFoundError
-from app.services.job_queue import get_job_queue
+from app.services import get_job_queue
 
 router = APIRouter(tags=["Jobs"])
 

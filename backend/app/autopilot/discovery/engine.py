@@ -12,7 +12,7 @@ from app.autopilot.types import Candidate
 from app.autopilot.utils.hosts import is_allowed_discovery_website
 from app.autopilot.verification.stage1 import Stage1Status, verify_stage1
 from app.autopilot.verification.stage2 import Stage2Status, verify_candidate_stage2
-from app.llm.client import LLMClient
+from app.llm import LLMClient
 
 
 @runtime_checkable

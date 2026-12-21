@@ -111,7 +111,7 @@ class JobManager:
         Returns True if anything was actually stopped.
         """
         # Import here to avoid circular imports at module load time
-        from app.services.event_bus import broadcast_sse, set_autopilot_running  # noqa: PLC0415
+        from app.services import broadcast_sse, set_autopilot_running  # noqa: PLC0415
 
         stopped_something = False
 
