@@ -1,0 +1,390 @@
+import json
+import logging
+import re
+from typing import Any, Dict, List
+
+from sqlalchemy.orm import Session
+
+from app.core.exceptions import UnprocessableEntityError
+from app.models.entities import (
+    Lead,
+)
+from app.services.event_bus import emit_terminal_log
+
+logger = logging.getLogger("personal_os.assistant")
+
+ASSISTANT_UNDO_STACK: List[Dict[str, Any]] = []
+
+
+
+def ask_or_do_impl(db: Session, payload: Dict[str, Any]) -> Dict[str, Any]:
+    mode = str(payload.get("mode") or "ask").lower().strip()
+    prompt = str(payload.get("prompt") or "").strip()
+    hustle_id = int(payload.get("hustle_id") or 1)
+    confirmed = bool(payload.get("confirmed", False))
+    if not prompt:
+        raise UnprocessableEntityError("prompt is required.")
+
+    from app.services.agent_tools import AgentTools
+    from app.services.ai_service import AIService
+    from app.services.rag_service import HybridRetriever
+
+    # Direct execution bypass when confirmed=True on structured send request (e.g. "Send message to lead #<id>: <text>")
+    # Avoids wasting extra latency / tokens on LLM re-synthesis when the user explicitly confirmed a draft!
+    if confirmed:
+        match_send = re.match(r"^Send message to lead #(\d+):\s*(.+)$", prompt, flags=re.DOTALL | re.IGNORECASE)
+        if match_send:
+            lead_id = int(match_send.group(1))
+            text = match_send.group(2).strip()
+            res = AgentTools.draft_or_send_message(
+                db,
+                lead_id=lead_id,
+                text=text,
+                channel="whatsapp",
+                confirmed=True,
+            )
+            return {
+                "mode": mode,
+                "reply": res.get("message") or f"Message successfully sent to {res.get('lead_name', f'lead #{lead_id}')} via WhatsApp.",
+                "citations": [],
+                "executed_actions": [{
+                    "tool": "send_message",
+                    "badge": "Sent WHATSAPP",
+                    "result": res,
+                }],
+                "pending_confirmation": [],
+                "matched_leads": [],
+                "undo_available": False,
+                "undo_id": None,
+            }
+
+    # 1. Fetch AI Provider (raises AINotConfiguredError / AIProviderError if unavailable - zero fallbacks)
+    provider = AIService.get_provider(db)
+
+    # 2. Hybrid RAG retrieval for relevant CRM chunks
+    citations = []
+    retrieved_context = "No relevant context found in RAG index."
+    try:
+        retriever = HybridRetriever()
+        rag_docs = retriever.retrieve(prompt, top_k=6)
+        if rag_docs:
+            # Prioritize/boost exact name, doctor, or distinctive query matches to the top
+            p_low = prompt.lower()
+            def _doc_priority(doc: dict) -> float:
+                score = float(doc.get("rrf_score", 0.0))
+                content_lower = doc.get("content", "").lower()
+                # Check for direct word matches in content
+                tokens = [t for t in re.split(r"[\s\-_,\.]+", p_low) if len(t) > 2]
+                for tok in tokens:
+                    if tok in ["dental", "clinic", "send", "message", "whatsapp", "move", "stage", "lead", "care"]:
+                        continue
+                    if tok in content_lower:
+                        score += 10.0
+                return score
+
+            sorted_docs = sorted(rag_docs, key=_doc_priority, reverse=True)[:4]
+
+            context_blocks = []
+            for idx, doc in enumerate(sorted_docs, start=1):
+                doc_type = doc.get("doc_type", "doc")
+                lead_id = doc.get("lead_id")
+                content_snip = doc.get("content", "").strip()[:300]
+
+                # Enrich lead header with doctor & phone if lead_id exists
+                lead_extra = ""
+                if lead_id:
+                    l_obj = db.query(Lead).filter(Lead.id == lead_id).first()
+                    if l_obj:
+                        lead_extra = f" | {l_obj.name} (Dr: {l_obj.doctor_name or 'N/A'}, Phone: {l_obj.primary_phone or 'N/A'})"
+
+                context_blocks.append(f"[{idx}] [LEAD #{lead_id}{lead_extra}] ({doc_type.upper()}): {content_snip}")
+                citations.append({
+                    "id": doc.get("id"),
+                    "doc_type": doc_type,
+                    "lead_id": lead_id,
+                    "snippet": content_snip[:120],
+                    "rrf_score": round(float(doc.get("rrf_score", 0.0)), 4),
+                })
+            retrieved_context = "\n\n".join(context_blocks)
+    except Exception as e:
+        emit_terminal_log("RAG-RETRIEVE", f"Retrieval warning: {e}", level="warn")
+
+    # 3. Agentic Prompt defining v1 Tools - Turn 1
+    agent_system = (
+        "You are Herald Ask & Do Agent for Herald Multi-Agent Operations Engine.\n"
+        "You operate in unified Ask & Do mode: you can both answer questions and execute CRM actions.\n"
+        "You have access to live CRM tools:\n"
+        "1. search_leads(query: str, stage: str, locality: str)\n"
+        "2. query_crm_stats()\n"
+        "3. move_lead_stage(lead_id: int, target_stage: str)\n"
+        "4. log_call(lead_id: int, raw_text: str, duration_seconds: int, outcome: str)\n"
+        "5. draft_or_send_message(lead_id: int, text: str, channel: str)\n\n"
+        f"Retrieved CRM Context:\n{retrieved_context}\n\n"
+        f"User Prompt: '{prompt}'\n\n"
+        "Decide which tools to execute (if any).\n"
+        "CRITICAL LATENCY RULE: If the Retrieved CRM Context above already identifies the relevant lead (showing its Lead #id, clinic name, or phone), do NOT call search_leads!\n"
+        "Instead, immediately call draft_or_send_message, move_lead_stage, or log_call directly with that lead_id.\n"
+        "Only call search_leads if the lead is not in the Retrieved CRM Context.\n"
+        "If tools are needed, list them in tool_calls. Do NOT output a placeholder message like 'I will retrieve...' if tools are needed.\n"
+        "If no tools are needed, provide your complete final answer in answer.\n"
+        "Return JSON matching this schema:\n"
+        "{\n"
+        "  'answer': 'Your clear, grounded answer to the user',\n"
+        "  'tool_calls': [\n"
+        "    { 'name': 'tool_name', 'arguments': { ... } }\n"
+        "  ]\n"
+        "}\n"
+        "Tool calls can be empty [] if the retrieved context or query is fully answered."
+    )
+
+    schema = {
+        "type": "object",
+        "properties": {
+            "answer": {"type": "string"},
+            "tool_calls": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "name": {"type": "string"},
+                        "arguments": {"type": "object"},
+                    },
+                    "required": ["name", "arguments"],
+                },
+            },
+        },
+        "required": ["answer", "tool_calls"],
+    }
+
+    ai_res = provider.generate_json(agent_system, json_schema=schema)
+    answer = ai_res.get("answer", "") if isinstance(ai_res, dict) else str(ai_res)
+    raw_tools = ai_res.get("tool_calls", []) if isinstance(ai_res, dict) else []
+
+    executed_actions = []
+    pending_actions = []
+    matched_leads = []
+
+    def _execute_tool(t_name: str, args: dict):
+        try:
+            if t_name == "search_leads":
+                q_leads = AgentTools.search_leads(
+                    db,
+                    query=args.get("query", ""),
+                    stage=args.get("stage"),
+                    locality=args.get("locality"),
+                    hustle_id=hustle_id,
+                )
+                matched_leads.extend(q_leads)
+                executed_actions.append({
+                    "tool": "search_leads",
+                    "badge": f"Found {len(q_leads)} lead(s)",
+                    "result": q_leads,
+                })
+
+            elif t_name == "query_crm_stats":
+                stats = AgentTools.query_crm_stats(db, hustle_id=hustle_id)
+                executed_actions.append({
+                    "tool": "query_crm_stats",
+                    "badge": f"Total {stats.get('total_active_leads', 0)} leads",
+                    "result": stats,
+                })
+
+            elif t_name == "move_lead_stage":
+                lead_id = int(args.get("lead_id", 0))
+                tgt = str(args.get("target_stage", "")).strip()
+                res = AgentTools.move_lead_stage(db, lead_id=lead_id, target_stage=tgt)
+                executed_actions.append({
+                    "tool": "move_lead_stage",
+                    "badge": f"Moved to {res['new_stage']}",
+                    "result": res,
+                })
+
+            elif t_name == "log_call":
+                lead_id = int(args.get("lead_id", 0))
+                raw_t = str(args.get("raw_text", "")).strip()
+                dur = int(args.get("duration_seconds", 120))
+                outc = str(args.get("outcome", "connected"))
+                res = AgentTools.log_call(db, lead_id=lead_id, raw_text=raw_t, duration_seconds=dur, outcome=outc)
+                executed_actions.append({
+                    "tool": "log_call",
+                    "badge": "Call Logged",
+                    "result": res,
+                })
+
+            elif t_name == "draft_or_send_message":
+                lead_id = int(args.get("lead_id", 0))
+                msg_text = str(args.get("text", "")).strip()
+                chan = str(args.get("channel", "whatsapp")).strip()
+                res = AgentTools.draft_or_send_message(
+                    db,
+                    lead_id=lead_id,
+                    text=msg_text,
+                    channel=chan,
+                    confirmed=confirmed,
+                )
+                if res.get("requires_confirmation"):
+                    pending_actions.append(res)
+                else:
+                    executed_actions.append({
+                        "tool": "send_message",
+                        "badge": f"Sent {chan.upper()}",
+                        "result": res,
+                    })
+        except Exception as e:
+            logger.warning(f"Error executing agent tool {t_name}: {e}")
+            executed_actions.append({"tool": t_name, "error": str(e)})
+
+    # 4. Turn 1 Tool Execution Loop
+    for tc in raw_tools:
+        t_name = str(tc.get("name", "")).strip().lower()
+        args = tc.get("arguments", {}) or {}
+        _execute_tool(t_name, args)
+
+    # Tool Chaining: If Turn 1 only searched leads but user requested an action (send message, move stage, log call)
+    # allow Turn 2 to call action tools with the discovered lead_id!
+    action_intent_words = ["send", "message", "whatsapp", "move", "stage", "call", "log", "draft", "pitch"]
+    has_action_intent = any(w in prompt.lower() for w in action_intent_words)
+    has_executed_action = any(a.get("tool") in ["draft_or_send_message", "send_message", "move_lead_stage", "log_call"] for a in executed_actions)
+
+    if has_action_intent and not has_executed_action and not pending_actions and matched_leads:
+        top_lead = matched_leads[0]
+        chain_prompt = (
+            "You are Herald Ask & Do Agent for Herald Multi-Agent Operations Engine in unified mode.\n"
+            f"User original query: '{prompt}'\n\n"
+            f"Lead found from search:\nID: {top_lead['id']}, Name: {top_lead['name']}, Doctor: {top_lead.get('doctor_name', '')}, Stage: {top_lead.get('status', '')}\n\n"
+            "The user requested an action for this lead. Execute the appropriate tool call now:\n"
+            "- draft_or_send_message(lead_id, text, channel)\n"
+            "- move_lead_stage(lead_id, target_stage)\n"
+            "- log_call(lead_id, raw_text, duration_seconds, outcome)\n\n"
+            "Return JSON matching:\n"
+            "{\n"
+            "  'answer': 'Description of the action taken',\n"
+            "  'tool_calls': [\n"
+            "    { 'name': 'tool_name', 'arguments': { ... } }\n"
+            "  ]\n"
+            "}"
+        )
+        try:
+            chain_res = provider.generate_json(chain_prompt, json_schema=schema)
+            if isinstance(chain_res, dict):
+                chain_tools = chain_res.get("tool_calls", []) or []
+                for ctc in chain_tools:
+                    c_name = str(ctc.get("name", "")).strip().lower()
+                    c_args = ctc.get("arguments", {}) or {}
+                    _execute_tool(c_name, c_args)
+                if chain_res.get("answer"):
+                    answer = chain_res["answer"]
+        except Exception as e:
+            logger.warning(f"Error in tool chaining step: {e}")
+
+    # 5. Turn 2 Synthesis Call when tools executed
+    # Latency optimization: If draft_or_send_message returned pending_confirmation, skip redundant extra LLM synthesis turn!
+    # The confirmation prompt already clearly communicates the message and asks for user action.
+    if pending_actions:
+        first_pending = pending_actions[0]
+        answer = first_pending.get("message") or f"Please confirm sending {first_pending.get('channel', 'message').upper()} to {first_pending.get('lead_name')}."
+    elif executed_actions:
+        tool_outputs_summary = []
+        for act in executed_actions:
+            t_n = act.get("tool")
+            if "result" in act:
+                tool_outputs_summary.append(f"Tool '{t_n}' output:\n{json.dumps(act['result'], default=str)}")
+            elif "error" in act:
+                tool_outputs_summary.append(f"Tool '{t_n}' error:\n{act['error']}")
+
+        synthesis_prompt = (
+            "You are Herald Ask & Do Agent for Herald Multi-Agent Operations Engine in unified mode.\n"
+            f"User original query: '{prompt}'\n\n"
+            f"Retrieved CRM Context:\n{retrieved_context}\n\n"
+            "The following tools were executed with real CRM data:\n"
+            + "\n\n".join(tool_outputs_summary) + "\n\n"
+            "Using the exact tool outputs above, write a clear, helpful, and concise final response directly answering the user's query.\n"
+            "State the actual numbers, counts, stages, or outcomes explicitly. Do NOT speak in future tense ('I will retrieve...').\n"
+            "Return JSON matching:\n"
+            "{\n"
+            "  'answer': 'Your synthesized final answer with actual data'\n"
+            "}"
+        )
+        synthesis_schema = {
+            "type": "object",
+            "properties": {
+                "answer": {"type": "string"},
+            },
+            "required": ["answer"],
+        }
+        try:
+            syn_res = provider.generate_json(synthesis_prompt, json_schema=synthesis_schema)
+            if isinstance(syn_res, dict) and syn_res.get("answer"):
+                answer = syn_res["answer"]
+            elif isinstance(syn_res, str):
+                answer = syn_res
+        except Exception as e:
+            logger.warning(f"Failed to synthesize Turn 2 tool results with LLM: {e}")
+            pass
+
+    # Helper to extract plain text answer if LLM returned JSON string
+    def _extract_plain_text(val: Any) -> str:
+        if isinstance(val, dict):
+            if "answer" in val:
+                return _extract_plain_text(val["answer"])
+            return json.dumps(val)
+        if isinstance(val, str):
+            s = val.strip()
+            if (s.startswith("{") and s.endswith("}")) or s.startswith("```"):
+                clean_s = re.sub(r"^```(?:json)?\s*", "", s, flags=re.IGNORECASE)
+                clean_s = re.sub(r"\s*```$", "", clean_s).strip()
+                try:
+                    parsed = json.loads(clean_s)
+                    if isinstance(parsed, dict) and "answer" in parsed:
+                        return _extract_plain_text(parsed["answer"])
+                except Exception:
+                    pass
+            return s
+        return str(val)
+
+    answer = _extract_plain_text(answer)
+
+    # Ensure tools producing state changes or confirmations have a human-readable confirmation in reply if LLM answer was vague, empty, simulated, or still in searching state
+    if (executed_actions or pending_actions) and (
+        not answer
+        or answer.startswith("I will retrieve")
+        or answer.startswith("I will ")
+        or answer.lower().startswith("searching")
+        or "simulated" in answer.lower()
+        or "require execution in" in answer.lower()
+    ):
+        confirmations = []
+        if pending_actions:
+            for pa in pending_actions:
+                confirmations.append(pa.get("message") or f"Please confirm sending {pa.get('channel', 'message').upper()} to {pa.get('lead_name')}.")
+        for act in executed_actions:
+            t_name = act.get("tool")
+            res_obj = act.get("result", {})
+            if t_name == "move_lead_stage" and isinstance(res_obj, dict):
+                confirmations.append(f"Moved {res_obj.get('lead_name', 'lead')} to stage '{res_obj.get('new_stage', '')}'.")
+            elif t_name == "log_call" and isinstance(res_obj, dict):
+                confirmations.append(f"Logged call for lead #{res_obj.get('lead_id')}: {res_obj.get('summary', 'Call logged successfully.')}")
+            elif t_name == "send_message" and isinstance(res_obj, dict):
+                confirmations.append(res_obj.get("message") or f"Sent {res_obj.get('channel', 'message')}.")
+        if confirmations:
+            answer = " ".join(confirmations)
+
+    # De-duplicate matched leads
+    seen_lead_ids = set()
+    deduped_leads = []
+    for ml in matched_leads:
+        if ml["id"] not in seen_lead_ids:
+            seen_lead_ids.add(ml["id"])
+            deduped_leads.append(ml)
+
+    return {
+        "mode": mode,
+        "reply": answer,
+        "citations": citations,
+        "executed_actions": executed_actions,
+        "pending_confirmation": pending_actions,
+        "matched_leads": deduped_leads,
+        "undo_available": False,
+        "undo_id": None,
+    }
+
