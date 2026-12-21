@@ -1,27 +1,2 @@
 # Shrink-only allowlist for existing TS/TSX files > 420 lines.
 # Do not add new files; split oversized files instead.
-frontend/src/components/layout/Sidebar.tsx
-frontend/src/components/ui/LiveLogTerminal.tsx
-frontend/src/context/CRMContext.tsx
-frontend/src/features/board/KanbanBoardView.tsx
-frontend/src/features/board/KanbanColumn.tsx
-frontend/src/features/calls/CallsManagementView.tsx
-frontend/src/features/cockpit/CockpitOverviewDashboard.tsx
-frontend/src/features/cockpit/OutreachHubSubpage.tsx
-frontend/src/features/cockpit/demo-factory/DemoFactoryConsole.tsx
-frontend/src/features/cockpit/demo-factory/DemoFactoryTab.tsx
-frontend/src/features/cockpit/demo-factory/MultiDevicePreviewDrawer.tsx
-frontend/src/features/cockpit/discovery/DiscoveryConsole.tsx
-frontend/src/features/cockpit/discovery/DiscoveryLeadDrawer.tsx
-frontend/src/features/cockpit/discovery/DiscoveryTab.tsx
-frontend/src/features/cockpit/discovery/LeadDataTable.tsx
-frontend/src/features/cockpit/mockData.ts
-frontend/src/features/cockpit/outreach/OutreachConsole.tsx
-frontend/src/features/dashboard/DashboardCharts.tsx
-frontend/src/features/dashboard/DashboardView.tsx
-frontend/src/features/inbox/WhatsAppInboxView.tsx
-frontend/src/features/modals/CommandPaletteModal.tsx
-frontend/src/features/modals/LeadDetailModal.tsx
-frontend/src/features/settings/HustleSettingsView.tsx
-frontend/src/features/settings/SettingsModal.tsx
-frontend/src/features/table/LeadsTableView.tsx
