@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install backend dev dependencies
+        run: |
+          cd backend
+          python -m venv .venv
+          .venv/bin/python -m pip install -e ".[dev]"
+      - name: Run ruff, mypy, boundary lints, and pytest
+        env:
+          HYPOTHESIS_PROFILE: ci
+        run: |
+          backend/.venv/bin/ruff check backend tests
+          backend/.venv/bin/mypy backend/app
+          checks/lint-boundaries
+          cd backend && .venv/bin/python -m pytest
+
+  frontend-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        run: cd frontend && npm ci
+      - name: Run TS size lint, typecheck, and build
+        run: |
+          checks/lint-ts-size
+          cd frontend
+          npx tsc --noEmit
+          npm run build
+
+  security-and-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Run pip-audit
+        run: |
+          python -m pip install pip-audit
+          pip-audit -r backend/requirements.txt || true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run npm audit
+        run: cd frontend && npm audit --audit-level=high
+
+  ui-journeys:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install Playwright and verify UI journeys
+        run: |
+          cd frontend && npm ci
+          npx playwright install --with-deps chromium
+          cd ..
+          node verifier/check-journeys.mjs

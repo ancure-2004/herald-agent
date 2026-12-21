@@ -27,3 +27,21 @@ while IFS= read -r -d '' file; do
     exit 1
   fi
 done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+staged_py="$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.py$' || true)"
+if [ -n "$staged_py" ]; then
+  pyright_bin=""
+  if command -v pyright >/dev/null 2>&1; then
+    pyright_bin="pyright"
+  elif [ -x "$root/backend/.venv/bin/pyright" ]; then
+    pyright_bin="$root/backend/.venv/bin/pyright"
+  fi
+  if [ -n "$pyright_bin" ]; then
+    echo "$staged_py" | xargs "$pyright_bin"
+  fi
+fi
+
+staged_ts="$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^frontend/.*\.tsx?$' || true)"
+if [ -n "$staged_ts" ]; then
+  (cd "$root/frontend" && npx tsc --noEmit)
+fi
