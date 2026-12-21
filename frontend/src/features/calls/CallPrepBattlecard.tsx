@@ -151,7 +151,7 @@ export function CallPrepBattlecard({
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500 mr-1">
                   Commitments:
                 </span>
-                {latestCall.commitments.map((c: any, i: number) => (
+                {latestCall.commitments.map((c: string | { what?: string; raw_phrase?: string }, i: number) => (
                   <span
                     key={i}
                     className="bg-white dark:bg-[#18181B] border border-slate-200/80 dark:border-[#3F3F46] text-zinc-800 dark:text-zinc-200 rounded-lg px-2.5 py-1 text-xs flex items-center gap-1.5 shadow-2xs"

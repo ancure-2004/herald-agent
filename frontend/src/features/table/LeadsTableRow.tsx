@@ -3,6 +3,7 @@
 import React from "react";
 import { ChevronRight, MapPin } from "lucide-react";
 import {
+  TableLead,
   deriveOutreachSentAt,
   formatDate,
   formatDoctorName,
@@ -10,7 +11,7 @@ import {
 } from "./leadsTableHelpers";
 
 interface LeadsTableRowProps {
-  lead: any;
+  lead: TableLead;
   index: number;
   measureElement: (node: Element | null) => void;
   isSelected: boolean;

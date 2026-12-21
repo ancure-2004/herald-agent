@@ -66,27 +66,26 @@ export function DashboardStageDonut({
               strokeWidth={9}
               className="text-slate-100 dark:text-zinc-800"
             />
-            {(() => {
-              let accumulated = 0;
-              return stageStats.map((st, i) => {
-                const strokeLen = (st.pct / 100) * donutCircumference;
-                accumulated += strokeLen;
-                return (
-                  <circle
-                    key={i}
-                    cx={70}
-                    cy={70}
-                    r={donutR}
-                    fill="none"
-                    strokeWidth={9}
-                    strokeDasharray={`${strokeLen} ${donutCircumference}`}
-                    strokeDashoffset={-accumulated + strokeLen}
-                    strokeLinecap="butt"
-                    className={`transition-all duration-500 ${st.strokeClass}`}
-                  />
-                );
-              });
-            })()}
+            {stageStats.map((st, i) => {
+              const strokeLen = (st.pct / 100) * donutCircumference;
+              const offsetBefore = stageStats
+                .slice(0, i)
+                .reduce((sum, prev) => sum + (prev.pct / 100) * donutCircumference, 0);
+              return (
+                <circle
+                  key={i}
+                  cx={70}
+                  cy={70}
+                  r={donutR}
+                  fill="none"
+                  strokeWidth={9}
+                  strokeDasharray={`${strokeLen} ${donutCircumference}`}
+                  strokeDashoffset={-offsetBefore}
+                  strokeLinecap="butt"
+                  className={`transition-all duration-500 ${st.strokeClass}`}
+                />
+              );
+            })}
           </svg>
 
           {/* Center Donut Label */}

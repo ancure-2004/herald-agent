@@ -69,7 +69,7 @@ export function InboxThreadList({
           ].map((chip) => (
             <button
               key={chip.id}
-              onClick={() => setStatusFilter(chip.id as any)}
+              onClick={() => setStatusFilter(chip.id as "all" | "unreplied" | "followup" | "replied")}
               className={`px-2 py-0.5 rounded-lg text-[10px] font-medium whitespace-nowrap transition-all cursor-pointer ${
                 statusFilter === chip.id
                   ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 shadow-xs font-semibold"
@@ -94,7 +94,7 @@ export function InboxThreadList({
             const messages = lead.messages || [];
             const lastMessage = messages.length > 0 ? messages[messages.length - 1] : null;
             const hasInboundUnreplied =
-              lastMessage?.direction === "inbound" || (lead as any).needs_followup;
+              lastMessage?.direction === "inbound" || Boolean((lead as { needs_followup?: boolean }).needs_followup);
 
             const isDNC = Boolean(
               lead.do_not_contact ||

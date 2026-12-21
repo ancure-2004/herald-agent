@@ -21,14 +21,9 @@
   },
   "src/features/board/KanbanBoardView.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 6
+      "count": 3
     },
     "react-hooks/purity": {
-      "count": 1
-    }
-  },
-  "src/features/board/KanbanColumn.tsx": {
-    "@typescript-eslint/no-explicit-any": {
       "count": 1
     }
   },
@@ -39,18 +34,12 @@
   },
   "src/features/calls/CallsManagementView.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 9
+      "count": 7
     },
     "react-hooks/preserve-manual-memoization": {
       "count": 1
     },
-    "react-hooks/purity": {
-      "count": 1
-    },
     "react-hooks/set-state-in-effect": {
-      "count": 4
-    },
-    "react/no-unescaped-entities": {
       "count": 4
     }
   },
@@ -137,13 +126,10 @@
   },
   "src/features/inbox/WhatsAppInboxView.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 9
+      "count": 6
     },
     "react-hooks/set-state-in-effect": {
       "count": 4
-    },
-    "react/no-unescaped-entities": {
-      "count": 2
     }
   },
   "src/features/modals/AddLeadModal.tsx": {
@@ -215,7 +201,7 @@
   },
   "src/features/table/LeadsTableView.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 13
+      "count": 4
     }
   },
   "src/hooks/useTheme.ts": {

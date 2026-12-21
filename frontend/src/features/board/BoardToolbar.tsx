@@ -26,10 +26,10 @@ interface BoardToolbarProps {
   setFilterVerifiedOnly: (val: boolean) => void;
   sortPopoverOpen: boolean;
   setSortPopoverOpen: (open: boolean) => void;
-  sortBy: string;
-  setSortBy: (val: any) => void;
-  sortOrder: string;
-  setSortOrder: (val: any) => void;
+  sortBy: "fit" | "intent" | "deal" | "name" | "due";
+  setSortBy: (val: "fit" | "intent" | "deal" | "name" | "due") => void;
+  sortOrder: "asc" | "desc";
+  setSortOrder: (val: "asc" | "desc") => void;
   isAllActive: boolean;
   batchGroupingEnabled: boolean;
   setBatchGroupingEnabled: (val: boolean) => void;
@@ -38,6 +38,7 @@ interface BoardToolbarProps {
   batchSize: number;
   hideEmptyStages: boolean;
   setHideEmptyStages: (val: boolean) => void;
+  toggleLabel?: string;
   activeSmartView: string;
   archivedLoading: boolean;
   refreshArchivedLeads: () => void;
@@ -217,7 +218,7 @@ export function BoardToolbar({
                   <div className="text-slate-400 text-xs font-mono pl-1">::</div>
                   <Select
                     value={sortBy}
-                    onChange={(val) => setSortBy(val as any)}
+                    onChange={(val) => setSortBy(val as "fit" | "intent" | "deal" | "name" | "due")}
                     options={[
                       { value: "fit", label: "AI Fit Score" },
                       { value: "intent", label: "Buyer Intent Score" },
@@ -230,7 +231,7 @@ export function BoardToolbar({
                   />
                   <Select
                     value={sortOrder}
-                    onChange={(val) => setSortOrder(val as any)}
+                    onChange={(val) => setSortOrder(val as "asc" | "desc")}
                     options={[
                       { value: "desc", label: "Desc ↓" },
                       { value: "asc", label: "Asc ↑" },

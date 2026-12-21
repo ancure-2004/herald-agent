@@ -303,7 +303,8 @@ export function KanbanBoardView() {
         handleSyncBatches={handleSyncBatches}
         batchSize={activeHustle.channel_limits?.batch_size ?? 25}
         hideEmptyStages={hideEmptyStages}
-        setHideEmptyStages={setHideEmptyStages}
+        setHideEmptyStages={() => setHideEmptyStages(!hideEmptyStages)}
+        toggleLabel={hideEmptyStages ? "Hide Empty Stages" : "Show All Stages"}
         activeSmartView={activeSmartView}
         archivedLoading={archivedLoading}
         refreshArchivedLeads={refreshArchivedLeads}

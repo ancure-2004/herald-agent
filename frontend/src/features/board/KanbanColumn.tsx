@@ -3,6 +3,7 @@
 import React, { useMemo, useState, useCallback } from "react";
 import { Plus, ChevronDown, ChevronRight, Layers } from "lucide-react";
 import { LeadCard } from "./LeadCard";
+import { BatchGroup, getBatchId, compareBatchIds, isLeadClosedLost } from "./KanbanBatchGroup";
 import { Lead, Stage } from "@/types";
 
 type BatchableLead = Lead & {

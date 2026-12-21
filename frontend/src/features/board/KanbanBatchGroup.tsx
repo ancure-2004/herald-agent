@@ -29,7 +29,13 @@ export function compareBatchIds(a: string, b: string): number {
 }
 
 export function isLeadClosedLost(lead: Lead, allStages?: Stage[]): boolean {
-  const l = lead as any;
+  const l = lead as BatchableLead & {
+    status?: string;
+    is_archived?: boolean;
+    do_not_contact?: boolean;
+    stage?: string | null;
+    stage_rel?: BatchableStage | null;
+  };
   if (l.status === "CLOSED_LOST" || l.status === "LOST") return true;
   if (l.is_archived || l.do_not_contact) return true;
   if (l.stage_rel?.is_lost) return true;

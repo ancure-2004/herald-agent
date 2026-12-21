@@ -229,7 +229,7 @@ export function LeadsTableFilterBar({
                   </label>
                   <Select
                     value={outreachFilter}
-                    onChange={(val) => setOutreachFilter(val as any)}
+                    onChange={(val) => setOutreachFilter(val as "ALL" | "SENT" | "UNSENT")}
                     options={[
                       { value: "ALL", label: "All" },
                       { value: "SENT", label: "Sent" },

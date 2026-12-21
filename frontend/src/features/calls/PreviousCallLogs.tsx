@@ -21,7 +21,7 @@ export interface StructuredCall {
   summary: string;
   interests: string[];
   objections: string[];
-  commitments: Array<{ who_owes_it?: string; what?: string; due_at?: string } | any>;
+  commitments: Array<{ who_owes_it?: string; what?: string; raw_phrase?: string; due_at?: string } | string>;
   next_steps: string[];
   prep_brief: string;
   duration_seconds: number;
@@ -95,12 +95,14 @@ export function PreviousCallLogs({
                       </span>
                     </div>
                     <span className="text-[10px] text-slate-400 font-mono">
-                      {new Date(call.created_at || Date.now()).toLocaleTimeString([], {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        month: "short",
-                        day: "numeric",
-                      })}
+                      {call.created_at
+                        ? new Date(call.created_at).toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            month: "short",
+                            day: "numeric",
+                          })
+                        : "-"}
                     </span>
                   </div>
                 </div>

@@ -1,29 +1,45 @@
+import type { Lead } from "@/types";
+
+export type TableLead = Lead & {
+  packages?: Array<{ sent_at?: string | null }> | null;
+  stage_rel?: { slug?: string | null; is_lost?: boolean; is_won?: boolean } | null;
+  stage?: string | null;
+  stage_slug?: string | null;
+  stage_id?: number;
+  is_lost?: boolean;
+  is_won?: boolean;
+  is_archived?: boolean;
+  status?: string | null;
+  do_not_contact?: boolean;
+  updated_at?: string | null;
+};
+
 const SENT_STAGES = new Set(["contacted", "viewed_demo", "replied", "interested", "booked", "won"]);
 
 /** Derive an outreach-sent timestamp for a lead (best-effort). */
-export function deriveOutreachSentAt(lead: any): string | null {
+export function deriveOutreachSentAt(lead: TableLead): string | null {
   if (lead.packages?.length) {
     const pkg = lead.packages[lead.packages.length - 1];
-    if (pkg?.sent_at) return pkg.sent_at as string;
+    if (pkg?.sent_at) return pkg.sent_at;
   }
-  const outbound = (lead.messages ?? []).find((m: any) => m.direction === "outbound");
-  if (outbound?.created_at) return outbound.created_at as string;
+  const outbound = (lead.messages ?? []).find((m) => m.direction === "outbound");
+  if (outbound?.created_at) return outbound.created_at;
   const stage = (lead.stage_rel?.slug ?? lead.stage ?? "").toLowerCase();
-  if (SENT_STAGES.has(stage) && lead.updated_at) return lead.updated_at as string;
+  if (SENT_STAGES.has(stage) && lead.updated_at) return lead.updated_at;
   return null;
 }
 
-export function isLeadSent(lead: any): boolean {
-  if (lead.messages && Array.isArray(lead.messages) && lead.messages.some((m: any) => m.direction === "outbound")) return true;
+export function isLeadSent(lead: TableLead): boolean {
+  if (lead.messages && Array.isArray(lead.messages) && lead.messages.some((m) => m.direction === "outbound")) return true;
   if (deriveOutreachSentAt(lead) !== null) return true;
-  if (lead.packages && Array.isArray(lead.packages) && lead.packages.some((p: any) => p.sent_at)) return true;
+  if (lead.packages && Array.isArray(lead.packages) && lead.packages.some((p) => p.sent_at)) return true;
   const stage = (lead.stage_slug ?? lead.stage_rel?.slug ?? lead.stage ?? "").toLowerCase();
   if (SENT_STAGES.has(stage)) return true;
-  if (lead.stage_id >= 4 && lead.stage_id <= 7) return true;
+  if ((lead.stage_id ?? 0) >= 4 && (lead.stage_id ?? 0) <= 7) return true;
   return false;
 }
 
-export function isLeadLost(lead: any): boolean {
+export function isLeadLost(lead: TableLead | null | undefined): boolean {
   if (!lead) return false;
   if (lead.is_lost) return true;
   const status = (lead.status || "").toUpperCase();
@@ -37,7 +53,7 @@ export function isLeadLost(lead: any): boolean {
   return false;
 }
 
-export function isLeadWon(lead: any): boolean {
+export function isLeadWon(lead: TableLead | null | undefined): boolean {
   if (!lead) return false;
   if (lead.is_won) return true;
   const status = (lead.status || "").toUpperCase();

@@ -44,7 +44,7 @@ export function InboxChatMessages({ activeLead, chatScrollRef }: InboxChatMessag
         activeLead.messages.map((msg) => {
           const isOutbound = msg.direction === "outbound";
           const isInbound = msg.direction === "inbound";
-          const deliveryStatus = (msg as any).delivery_status || "sent";
+          const deliveryStatus = (msg as { delivery_status?: string }).delivery_status || "sent";
 
           return (
             <div
