@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root/backend"
+
+HYPOTHESIS_PROFILE=fast .venv/bin/python3 -m pytest \
+  ../tests/backend/test_properties.py \
+  ../tests/backend/test_stateful_lifecycle.py \
+  ../tests/backend/test_api_contracts.py \
+  ../tests/backend/test_lint_guardrails.py \
+  ../tests/backend/invariants/
