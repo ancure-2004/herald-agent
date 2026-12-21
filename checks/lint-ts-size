@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Check: 420-line cap for TypeScript/TSX files, with a shrink-only allowlist."""
+import os
+import sys
+from pathlib import Path
+
+MAX_LINES = 420
+ROOT = Path(os.environ.get("HERALD_ROOT") or Path(__file__).resolve().parent.parent)
+ALLOWLIST_PATH = Path(__file__).resolve().parent / "allowed_oversized_ts_files.txt"
+
+
+def load_allowlist() -> set[str]:
+    if not ALLOWLIST_PATH.exists():
+        return set()
+    return {
+        line.strip()
+        for line in ALLOWLIST_PATH.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    }
+
+
+def main() -> int:
+    if len(sys.argv) < 2 or not sys.argv[1]:
+        return 0
+    raw = sys.argv[1]
+    path = Path(raw) if Path(raw).is_absolute() else (ROOT / raw)
+    if not path.is_file() or path.suffix not in {".ts", ".tsx"}:
+        return 0
+    try:
+        rel = path.resolve().relative_to(ROOT.resolve()).as_posix()
+    except ValueError:
+        rel = raw
+    lines = len(path.read_text(encoding="utf-8").splitlines())
+    if lines > MAX_LINES and rel not in load_allowlist():
+        print(
+            f"{rel}:{lines}: TypeScript file exceeds {MAX_LINES}-line cap "
+            f"({lines} lines); split it into smaller modules"
+        )
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
