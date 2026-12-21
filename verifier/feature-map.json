@@ -289,7 +289,7 @@
       ],
       "proof": [
         { "test": "tests/e2e/tier1_feature_coverage/test_f6_terminal_logs_and_discovery.py::test_lead_discovery_trigger_endpoint", "covers": ["discovery.run"] },
-        { "test": "tests/backend/test_autopilot_discovery_phase1.py::test_discover_api_endpoint", "covers": ["discovery.run"] },
+        { "test": "tests/backend/test_autopilot_discovery_phase1_part2.py::test_discover_api_endpoint", "covers": ["discovery.run"] },
         { "test": "tests/backend/test_autopilot_discovery_phase1.py::test_whatsapp_phone_validation_valid_mobiles", "covers": ["discovery.filters"] },
         { "test": "tests/backend/test_autopilot_discovery_phase1.py::test_fast_website_filter_allows_empty_and_aggregators", "covers": ["discovery.filters"] },
         { "test": "tests/backend/test_quota_guard.py::test_waterfall_skips_google_on_quota_and_falls_through_to_local_pool", "covers": ["discovery.sources"] },
