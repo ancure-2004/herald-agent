@@ -28,7 +28,6 @@ _STALE_RUN_TIMEOUT_SECONDS = 1200  # 20 min: runs older than this are force-rele
 
 
 def discover_leads(
-    cls,
     db: Session,
     hustle_id: int = 1,
     target_count: int = 30,

@@ -27,7 +27,6 @@ _STALE_RUN_TIMEOUT_SECONDS = 1200  # 20 min: runs older than this are force-rele
 
 
 def build_batch(
-    cls,
     db: Session,
     hustle_id: int = 1,
     batch_id: Optional[str] = None,
@@ -88,7 +87,6 @@ def build_batch(
 
 @classmethod
 def trigger_refill(
-    cls,
     db: Session,
     hustle_id: int = 1,
     batch_size: int = 3,
@@ -98,7 +96,8 @@ def trigger_refill(
     stop_after: Optional[str] = None,
 ) -> Dict[str, Any]:
     if stop_after == "discovery":
-        return cls.discover_leads(
+        from app.services.pipeline_discovery import discover_leads
+        return discover_leads(
             db=db,
             hustle_id=hustle_id,
             target_count=batch_size,
@@ -107,7 +106,7 @@ def trigger_refill(
             async_mode=async_mode,
         )
     if stop_after == "build":
-        return cls.build_batch(
+        return build_batch(
             db=db,
             hustle_id=hustle_id,
             batch_size=batch_size,
