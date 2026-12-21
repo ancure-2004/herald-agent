@@ -160,23 +160,11 @@
     }
   },
   "src/features/modals/CommandPaletteModal.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 1
-    },
-    "prefer-const": {
-      "count": 1
-    },
     "react-hooks/set-state-in-effect": {
       "count": 4
-    },
-    "react/no-unescaped-entities": {
-      "count": 6
     }
   },
   "src/features/modals/LeadDetailModal.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    },
     "react-hooks/set-state-in-effect": {
       "count": 1
     }
@@ -199,7 +187,7 @@
   },
   "src/features/settings/HustleSettingsView.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 3
+      "count": 2
     },
     "react-hooks/set-state-in-effect": {
       "count": 2
@@ -207,7 +195,7 @@
   },
   "src/features/settings/SettingsModal.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 3
+      "count": 2
     },
     "react-hooks/set-state-in-effect": {
       "count": 4
