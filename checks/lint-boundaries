@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Check: enforce narrow public entry points for Herald's 6 deep modules."""
+import ast
+import os
+import sys
+from pathlib import Path
+
+DEEP_MODULES = (
+    "app.llm",
+    "app.outbox",
+    "app.notifications",
+    "app.autopilot.discovery",
+    "app.autopilot.build",
+    "app.services",
+)
+ROOT = Path(os.environ.get("HERALD_ROOT") or Path(__file__).resolve().parent.parent)
+ALLOWLIST_PATH = Path(__file__).resolve().parent / "allowed_boundary_violations.txt"
+
+
+def load_allowlist() -> set[str]:
+    if not ALLOWLIST_PATH.exists():
+        return set()
+    return {
+        line.strip()
+        for line in ALLOWLIST_PATH.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    }
+
+
+def owner_module(rel: str) -> str | None:
+    if not rel.startswith("backend/app/") or not rel.endswith(".py"):
+        return None
+    mod = rel[len("backend/") : -3].replace("/", ".")
+    if mod.endswith(".__init__"):
+        mod = mod[: -len(".__init__")]
+    for dm in DEEP_MODULES:
+        if mod == dm or mod.startswith(dm + "."):
+            return dm
+    return None
+
+
+def internal_deep_target(module_name: str) -> tuple[str, bool]:
+    for dm in DEEP_MODULES:
+        if module_name.startswith(dm + "."):
+            return (dm, True)
+    return ("", False)
+
+
+def main() -> int:
+    if len(sys.argv) < 2 or not sys.argv[1]:
+        return 0
+    raw = sys.argv[1]
+    path = Path(raw) if Path(raw).is_absolute() else (ROOT / raw)
+    if not path.is_file() or path.suffix != ".py":
+        return 0
+    try:
+        rel = path.resolve().relative_to(ROOT.resolve()).as_posix()
+    except ValueError:
+        rel = raw
+    if rel in load_allowlist():
+        return 0
+    src_owner = owner_module(rel)
+    source = path.read_text(encoding="utf-8")
+    try:
+        tree = ast.parse(source, filename=rel)
+    except SyntaxError:
+        return 0
+
+    violations: list[tuple[int, str, str]] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            dm, is_internal = internal_deep_target(node.module)
+            if is_internal and dm != src_owner:
+                violations.append((node.lineno, node.module, dm))
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                dm, is_internal = internal_deep_target(alias.name)
+                if is_internal and dm != src_owner:
+                    violations.append((node.lineno, alias.name, dm))
+
+    if not violations:
+        return 0
+    for lineno, target, dm in sorted(violations):
+        print(
+            f"{rel}:{lineno}: boundary violation: import from '{dm}' public entry point "
+            f"instead of internal module '{target}'"
+        )
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,36 @@
+# Shrink-only allowlist for existing cross-module internal imports.
+# Do not add new files; import from the deep module public entry point.
+backend/app/api/v1/routes/events.py
+backend/app/api/v1/routes/jobs.py
+backend/app/api/v1/routes/messages.py
+backend/app/api/v1/routes/pipeline.py
+backend/app/autopilot/adapters/outreach.py
+backend/app/autopilot/build/factory_service.py
+backend/app/autopilot/build/payload_contract.py
+backend/app/autopilot/discovery/engine.py
+backend/app/autopilot/discovery/service.py
+backend/app/autopilot/pipelines/dental_pipeline.py
+backend/app/autopilot/recording/walkthrough.py
+backend/app/autopilot/research/agent.py
+backend/app/autopilot/research/engine.py
+backend/app/autopilot/runs/job_manager.py
+backend/app/autopilot/runs/runner.py
+backend/app/autopilot/runs/stage_build.py
+backend/app/autopilot/runs/stage_recording.py
+backend/app/autopilot/runs/stages.py
+backend/app/autopilot/verification/stage2.py
+backend/app/autopilot/verification/verifier.py
+backend/app/cli.py
+backend/app/controllers/agent_controller.py
+backend/app/controllers/assistant_controller.py
+backend/app/controllers/events_controller.py
+backend/app/controllers/health_controller.py
+backend/app/controllers/hustle_controller.py
+backend/app/controllers/lead_controller.py
+backend/app/controllers/message_controller.py
+backend/app/controllers/pipeline_controller.py
+backend/app/controllers/tracking_controller.py
+backend/app/llm/client.py
+backend/app/main.py
+backend/app/repositories/lead_repo.py
+backend/app/services/pipeline_service.py
