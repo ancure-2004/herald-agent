@@ -1,29 +1,20 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { motion } from "framer-motion";
 import {
-  Terminal,
-  ChevronDown,
-  ChevronUp,
-  Trash2,
-  Copy,
-  Check,
-  Search,
   ArrowDown,
   CheckCircle2,
   AlertTriangle,
   XCircle,
   Database,
-  Loader2,
   Send,
   Mail,
   MessageCircle,
-  Square,
-  Sparkles,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api/client";
 import { env } from "@/config/env";
+import { OutreachConsoleSidebar, OUTREACH_PIPELINE_STEPS } from "./OutreachConsoleSidebar";
+import { ConsoleHeaderBar } from "../ConsoleHeaderBar";
 
 export interface OutreachLogEntry {
   id?: number;
@@ -48,68 +39,23 @@ export interface OutreachConsoleProps {
   activeOutreachChannel?: string | null;
   handleSimulateSend: (channel: "WA" | "EMAIL" | "FALLBACK") => void;
   handleStopAutomation: () => void;
-  // WhatsApp stats
   waSent: number;
   waLimit: number;
   waPct: number;
   waTargetLabel: string;
-  // Email stats
   emailSent: number;
   emailLimit: number;
   emailPct: number;
   emailTargetLabel: string;
-  // Instagram stats
   igSent: number;
   igLimit: number;
   igPct: number;
   igTargetLabel: string;
-  // Collapsible state
   isOpen?: boolean;
   onToggleOpen?: () => void;
 }
 
-const OUTREACH_PIPELINE_STEPS = [
-  { id: "batch", label: "Queued batch", keywords: ["queue", "batch", "loaded", "queued"] },
-  { id: "dnc", label: "Validating DNC & 60s guard", keywords: ["dnc", "guard", "validat", "safety", "check"] },
-  { id: "session", label: "Warming up channel session", keywords: ["warm", "session", "browser", "connect", "channel", "client"] },
-  { id: "pitch", label: "Dispatching personalized pitch", keywords: ["dispatch", "send", "pitch", "message", "payload", "transmitting"] },
-  { id: "telemetry", label: "Logging telemetry & pacing", keywords: ["log", "telemetry", "pacing", "jitter", "complete", "sent", "delay"] },
-];
-
-const CheckFilled = ({ className }: { className?: string }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    fill="currentColor"
-    className={className || "w-4 h-4 text-emerald-400"}
-  >
-    <path
-      fillRule="evenodd"
-      d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12Zm13.36-1.814a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.74-5.25Z"
-      clipRule="evenodd"
-    />
-  </svg>
-);
-
-const CheckOutline = ({ className }: { className?: string }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    fill="none"
-    viewBox="0 0 24 24"
-    strokeWidth={1.75}
-    stroke="currentColor"
-    className={className || "w-4 h-4 text-zinc-600"}
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
-    />
-  </svg>
-);
-
 export const OutreachConsole: React.FC<OutreachConsoleProps> = ({
-  activeBatchId,
   channelTab,
   onChannelTabChange,
   allowedChannels,
@@ -144,11 +90,10 @@ export const OutreachConsole: React.FC<OutreachConsoleProps> = ({
   const [copied, setCopied] = useState(false);
   const [expandedSqlIds, setExpandedSqlIds] = useState<Set<number | string>>(new Set());
 
-  const [connectionStatus, setConnectionStatus] = useState<"streaming" | "reconnecting" | "offline">("streaming");
+  const [, setConnectionStatus] = useState<"streaming" | "reconnecting" | "offline">("streaming");
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const seenSeqsRef = useRef<Set<number>>(new Set());
 
-  // Dynamic channels based on active hustle's enabled channels
   const configuredChannels = useMemo(() => {
     const raw = allowedChannels && allowedChannels.length > 0
       ? allowedChannels
@@ -171,7 +116,6 @@ export const OutreachConsole: React.FC<OutreachConsoleProps> = ({
     );
   }, [allowedChannels]);
 
-  // Keep active channel in sync if configured channels change
   useEffect(() => {
     if (configuredChannels.length > 0 && !configuredChannels.some((c) => c.id === channelTab)) {
       onChannelTabChange(configuredChannels[0].id);
@@ -190,7 +134,6 @@ export const OutreachConsole: React.FC<OutreachConsoleProps> = ({
     }
   };
 
-  // Hydrate initial logs
   const fetchLogs = useCallback(async () => {
     try {
       const res = await apiFetch<OutreachLogEntry[] | { logs: OutreachLogEntry[]; latest_seq: number }>(
@@ -212,7 +155,6 @@ export const OutreachConsole: React.FC<OutreachConsoleProps> = ({
     fetchLogs();
   }, [fetchLogs]);
 
-  // Live SSE stream
   useEffect(() => {
     let es: EventSource | null = null;
     let isCancelled = false;
@@ -242,10 +184,7 @@ export const OutreachConsole: React.FC<OutreachConsoleProps> = ({
           if (typeof entry.seq === "number") {
             seenSeqsRef.current.add(entry.seq);
           }
-          setLogs((prev) => {
-            const next = [...prev.slice(-250), entry];
-            return next;
-          });
+          setLogs((prev) => [...prev.slice(-250), entry]);
           if (!autoScroll) {
             setNewLogsCount((c) => c + 1);
           }
@@ -263,7 +202,6 @@ export const OutreachConsole: React.FC<OutreachConsoleProps> = ({
     };
   }, [autoScroll]);
 
-  // Auto-scroll handler
   const handleScroll = () => {
     if (!scrollContainerRef.current) return;
     const { scrollTop, scrollHeight, clientHeight } = scrollContainerRef.current;
@@ -290,7 +228,6 @@ export const OutreachConsole: React.FC<OutreachConsoleProps> = ({
     }
   };
 
-  // Filtered logs
   const filteredLogs = useMemo(() => {
     return logs.filter((log) => {
       if (levelFilter !== "ALL") {
@@ -306,7 +243,6 @@ export const OutreachConsole: React.FC<OutreachConsoleProps> = ({
     });
   }, [logs, levelFilter, searchQuery]);
 
-  // Derive active pipeline stage index
   const activeStageIndex = useMemo(() => {
     if (!isOutreachRunning) {
       return logs.length > 0 ? 5 : 0;
@@ -353,109 +289,25 @@ export const OutreachConsole: React.FC<OutreachConsoleProps> = ({
 
   return (
     <div className="w-full rounded-2xl bg-zinc-950 text-zinc-200 border border-zinc-800/90 shadow-lg overflow-hidden transition-all duration-300">
-      {/* Console Top Header Bar */}
-      <div className="px-4 py-2.5 bg-zinc-900/90 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-2.5 select-none">
-        {/* Left: Terminal Icon, Title & Live Status */}
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="p-1 rounded-md bg-zinc-800 text-zinc-300 shrink-0">
-            <Terminal className="w-3.5 h-3.5" />
-          </div>
-          <span className="font-mono font-bold text-xs text-white tracking-wide uppercase truncate">
-            AUTOMATION TERMINAL
-          </span>
+      <ConsoleHeaderBar
+        title="AUTOMATION TERMINAL"
+        isRunning={isOutreachRunning}
+        isCollapsed={isCollapsed}
+        logsCount={logs.length}
+        levelFilter={levelFilter}
+        setLevelFilter={setLevelFilter}
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
+        copied={copied}
+        onCopy={handleCopyLogs}
+        onClear={handleClearLogs}
+        onToggleCollapse={toggleCollapse}
+        collapseTitleOpen="Expand Terminal"
+        collapseTitleClosed="Collapse Terminal"
+      />
 
-          {/* Live Status Badge */}
-          {isOutreachRunning ? (
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              STREAMING
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-medium bg-zinc-800/80 border border-zinc-700/60 text-zinc-400 shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-zinc-500" />
-              IDLE
-            </span>
-          )}
-
-          {isCollapsed && (
-            <span className="text-[11px] font-mono text-zinc-500 hidden sm:inline">
-              ({logs.length} events logged)
-            </span>
-          )}
-        </div>
-
-        {/* Right: Log level filters, search, clear, and collapse */}
-        <div className="flex items-center gap-2 shrink-0">
-          {/* Level Filter Pills */}
-          <div className="flex items-center p-0.5 rounded-lg bg-zinc-900 border border-zinc-800 text-[10px] font-mono">
-            {(["ALL", "INFO", "WARN", "ERROR"] as const).map((lvl) => (
-              <button
-                key={lvl}
-                type="button"
-                onClick={() => setLevelFilter(lvl)}
-                className={`px-2 py-0.5 rounded-md font-semibold transition-all cursor-pointer ${
-                  levelFilter === lvl
-                    ? lvl === "ERROR"
-                      ? "bg-rose-600 text-white"
-                      : lvl === "WARN"
-                      ? "bg-amber-600 text-white"
-                      : "bg-zinc-700 text-white font-bold"
-                    : "text-zinc-400 hover:text-zinc-200"
-                }`}
-              >
-                {lvl}
-              </button>
-            ))}
-          </div>
-
-          {/* Search Input */}
-          <div className="relative hidden md:block w-32">
-            <Search className="w-3 h-3 absolute left-2 top-1/2 -translate-y-1/2 text-zinc-500" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter logs..."
-              className="w-full bg-zinc-900 border border-zinc-800 rounded-lg pl-6 pr-2 py-1 text-[11px] font-mono text-white placeholder-zinc-500 focus:outline-none focus:border-zinc-700"
-            />
-          </div>
-
-          {/* Copy Button */}
-          <button
-            type="button"
-            onClick={handleCopyLogs}
-            className="p-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-zinc-800 transition-colors cursor-pointer"
-            title="Copy logs to clipboard"
-          >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-          </button>
-
-          {/* Clear Button */}
-          <button
-            type="button"
-            onClick={handleClearLogs}
-            className="p-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-zinc-800 transition-colors cursor-pointer"
-            title="Clear visible logs"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-
-          {/* Collapse Toggle Chevron */}
-          <button
-            type="button"
-            onClick={toggleCollapse}
-            className="p-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-zinc-800 transition-colors cursor-pointer"
-            title={isCollapsed ? "Expand Terminal" : "Collapse Terminal"}
-          >
-            {isCollapsed ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
-          </button>
-        </div>
-      </div>
-
-      {/* 2-Pane Split Body (Matching DiscoveryConsole with clean breathing room) */}
       {!isCollapsed && (
         <div className="grid grid-cols-12 min-h-[260px] border-t border-zinc-800/60 divide-y lg:divide-y-0 lg:divide-x divide-zinc-800/80">
-          {/* Left Pane (col-span-12 lg:col-span-8): Timestamped Monospace Log Stream */}
           <div className="col-span-12 lg:col-span-8 p-3.5 font-mono text-xs overflow-y-auto relative flex flex-col justify-between max-h-[320px]">
             <div
               ref={scrollContainerRef}
@@ -478,7 +330,6 @@ export const OutreachConsole: React.FC<OutreachConsoleProps> = ({
                   const lvl = (log.level || "INFO").toUpperCase();
                   const rawMsg = log.message || log.line || "";
 
-                  // Semantic Icon & Colors
                   let icon = <span className="text-zinc-500">▸</span>;
                   if (lvl === "ERROR") {
                     icon = <XCircle className="w-3.5 h-3.5 text-rose-400 shrink-0 inline" />;
@@ -493,7 +344,6 @@ export const OutreachConsole: React.FC<OutreachConsoleProps> = ({
                     icon = <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 inline" />;
                   }
 
-                  // SQL / parameters detection & truncation
                   const isLargeDump =
                     (rawMsg.includes("parameters: [") ||
                       rawMsg.includes("parameters: {") ||
@@ -502,11 +352,7 @@ export const OutreachConsole: React.FC<OutreachConsoleProps> = ({
                     rawMsg.length > 90;
 
                   const isExpanded = expandedSqlIds.has(log.id ?? idx);
-
-                  let displayMsg = rawMsg;
-                  if (isLargeDump && !isExpanded) {
-                    displayMsg = rawMsg.slice(0, 90) + "...";
-                  }
+                  const displayMsg = isLargeDump && !isExpanded ? rawMsg.slice(0, 90) + "..." : rawMsg;
 
                   return (
                     <div key={key} className="flex items-start gap-2 leading-relaxed break-all">
@@ -535,7 +381,6 @@ export const OutreachConsole: React.FC<OutreachConsoleProps> = ({
               )}
             </div>
 
-            {/* Paused Auto-Scroll banner */}
             {!autoScroll && newLogsCount > 0 && (
               <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10">
                 <button
@@ -550,260 +395,15 @@ export const OutreachConsole: React.FC<OutreachConsoleProps> = ({
             )}
           </div>
 
-          {/* Right Pane (col-span-12 lg:col-span-4): Channel Switcher, Quota/Delay & Aceternity Steps */}
-          <div className="col-span-12 lg:col-span-4 border-l border-zinc-800/80 bg-zinc-900/40 p-4 pb-5 flex flex-col justify-between">
-            {/* Top Area: Switcher + Telemetry + MultiStepLoader */}
-            <div className="space-y-2.5">
-              {/* Channel Tabs (Dynamic Segmented Switcher: shown only if >1 channel configured) */}
-              {configuredChannels.length > 1 && (
-                <div
-                  className={`grid gap-1 p-1 rounded-xl bg-zinc-900 border border-zinc-800 ${
-                    configuredChannels.length === 2 ? "grid-cols-2" : "grid-cols-3"
-                  }`}
-                >
-                  {configuredChannels.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => onChannelTabChange(c.id)}
-                      className={`py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer flex items-center justify-center gap-1 ${
-                        channelTab === c.id
-                          ? "bg-zinc-800 text-white shadow-xs font-bold"
-                          : "text-zinc-400 hover:text-white"
-                      }`}
-                    >
-                      <c.icon className={`w-3 h-3 ${c.color}`} />
-                      <span>{c.label}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {/* Tab Content & Telemetry */}
-              {channelTab === "whatsapp" && (
-                <div className="space-y-1.5 pt-0.5 font-mono text-[11px]">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-400 font-bold border border-emerald-500/30">
-                      #1 PRIORITY
-                    </span>
-                    <span className="text-zinc-300">
-                      {waSent} / {waLimit} Quota ({waPct}%)
-                    </span>
-                  </div>
-
-                  <div className="w-full bg-zinc-800 rounded-full h-1.5 overflow-hidden">
-                    <div
-                      className="bg-emerald-500 h-1.5 rounded-full transition-all duration-300"
-                      style={{ width: `${waPct}%` }}
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between text-[10px] text-zinc-400 pt-0.5">
-                    <span>Delay: <span className="text-zinc-300 font-medium">4-7m jitter</span></span>
-                    <span className="text-[10px] text-zinc-500">Paced auto-throttle</span>
-                  </div>
-
-                  <div className="text-[10px] text-zinc-400 pt-0.5 flex items-center gap-1.5 min-w-0" title={waTargetLabel}>
-                    <span className="text-zinc-500 shrink-0 font-mono">Next:</span>
-                    <span className="font-semibold text-zinc-200 truncate">{waTargetLabel}</span>
-                  </div>
-                </div>
-              )}
-
-              {channelTab === "email" && (
-                <div className="space-y-1.5 pt-0.5 font-mono text-[11px]">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-sky-500/15 text-sky-400 font-bold border border-sky-500/30">
-                      #2 PRIORITY
-                    </span>
-                    <span className="text-zinc-300">
-                      {emailSent} / {emailLimit} Quota ({emailPct}%)
-                    </span>
-                  </div>
-
-                  <div className="w-full bg-zinc-800 rounded-full h-1.5 overflow-hidden">
-                    <div
-                      className="bg-sky-500 h-1.5 rounded-full transition-all duration-300"
-                      style={{ width: `${emailPct}%` }}
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between text-[10px] text-zinc-400 pt-0.5">
-                    <span>Delay: <span className="text-zinc-300 font-medium">2m spacing</span></span>
-                    <span className="text-[10px] text-zinc-500">Fixed interval</span>
-                  </div>
-
-                  <div className="text-[10px] text-zinc-400 pt-0.5 flex items-center gap-1.5 min-w-0" title={emailTargetLabel}>
-                    <span className="text-zinc-500 shrink-0 font-mono">Next:</span>
-                    <span className="font-semibold text-zinc-200 truncate">{emailTargetLabel}</span>
-                  </div>
-                </div>
-              )}
-
-              {channelTab === "instagram" && (
-                <div className="space-y-1.5 pt-0.5 font-mono text-[11px]">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-pink-500/15 text-pink-400 font-bold border border-pink-500/30">
-                      FALLBACK
-                    </span>
-                    <span className="text-zinc-300">
-                      {igSent} / {igLimit} Quota ({igPct}%)
-                    </span>
-                  </div>
-
-                  <div className="w-full bg-zinc-800 rounded-full h-1.5 overflow-hidden">
-                    <div
-                      className="bg-pink-500 h-1.5 rounded-full transition-all duration-300"
-                      style={{ width: `${igPct}%` }}
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between text-[10px] text-zinc-400 pt-0.5">
-                    <span>Rule: <span className="font-semibold text-pink-400">On WA Fail</span></span>
-                    <span className="text-[10px] text-zinc-500">Smart fallback</span>
-                  </div>
-
-                  <div className="text-[10px] text-zinc-400 pt-0.5 flex items-center gap-1.5 min-w-0" title={igTargetLabel}>
-                    <span className="text-zinc-500 shrink-0 font-mono">Next:</span>
-                    <span className="font-semibold text-zinc-200 truncate">{igTargetLabel}</span>
-                  </div>
-                </div>
-              )}
-
-              {/* Aceternity MultiStepLoader Outreach Steps */}
-              <div className="mt-2 pt-2 border-t border-zinc-800/80">
-                <div className="relative overflow-hidden [mask-image:linear-gradient(to_bottom,white_85%,transparent_100%)]">
-                  <div className="space-y-1 py-0.5">
-                    {OUTREACH_PIPELINE_STEPS.map((step, idx) => {
-                      const isDone = activeStageIndex > idx;
-                      const isActive = isOutreachRunning ? activeStageIndex === idx : activeStageIndex > 0 && activeStageIndex === idx;
-                      const distance = Math.abs(idx - activeStageIndex);
-                      const opacity = isDone ? 0.85 : isActive ? 1 : Math.max(1 - distance * 0.28, 0.25);
-
-                      return (
-                        <motion.div
-                          key={step.id}
-                          initial={{ opacity: 0, y: -(idx * 3) }}
-                          animate={{
-                            opacity,
-                            y: -(activeStageIndex * 1.5),
-                          }}
-                          transition={{ duration: 0.45, ease: "easeInOut" }}
-                          className="flex items-center justify-between text-[11px] font-mono py-0.5"
-                        >
-                          <div className="flex items-center gap-2 min-w-0">
-                            {isDone ? (
-                              <CheckFilled className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                            ) : isActive ? (
-                              <div className="relative flex items-center justify-center w-3.5 h-3.5 shrink-0">
-                                <span className="animate-ping absolute inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400 opacity-60" />
-                                <CheckOutline className="w-3.5 h-3.5 text-emerald-400 relative shrink-0" />
-                              </div>
-                            ) : (
-                              <CheckOutline className="w-3.5 h-3.5 text-zinc-600 shrink-0" />
-                            )}
-
-                            <span
-                              className={`truncate ${
-                                isActive
-                                  ? "text-white font-bold drop-shadow-[0_0_8px_rgba(52,211,153,0.3)]"
-                                  : isDone
-                                  ? "text-zinc-300 font-medium"
-                                  : "text-zinc-500"
-                              }`}
-                            >
-                              {step.label}
-                            </span>
-                          </div>
-
-                          <span
-                            className={`text-[9px] font-mono shrink-0 pl-1.5 ${
-                              isActive
-                                ? "text-emerald-400 font-bold"
-                                : isDone
-                                ? "text-zinc-400"
-                                : "text-zinc-600"
-                            }`}
-                          >
-                            {isDone ? "done" : isActive ? "active" : "wait"}
-                          </span>
-                        </motion.div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Bottom: Primary Batch CTA Trigger */}
-            <div className="pt-2">
-              {channelTab === "whatsapp" && (
-                isWaRunning ? (
-                  <button
-                    type="button"
-                    onClick={handleStopAutomation}
-                    className="w-full py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    <Square className="w-3.5 h-3.5 fill-current" />
-                    <span>Stop WhatsApp Automation</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => handleSimulateSend("WA")}
-                    className="w-full bg-white hover:bg-zinc-200 text-zinc-900 rounded-xl py-2 px-3 text-xs font-semibold shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <Send className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>Send WA {dryRunMode ? "(Dry-Run)" : "Live"}</span>
-                  </button>
-                )
-              )}
-
-              {channelTab === "email" && (
-                isEmailRunning ? (
-                  <button
-                    type="button"
-                    onClick={handleStopAutomation}
-                    className="w-full py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    <Square className="w-3.5 h-3.5 fill-current" />
-                    <span>Stop Email Automation</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => handleSimulateSend("EMAIL")}
-                    className="w-full bg-white hover:bg-zinc-200 text-zinc-900 rounded-xl py-2 px-3 text-xs font-semibold shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <Mail className="w-3.5 h-3.5 text-sky-600" />
-                    <span>Send Mail {dryRunMode ? "(Dry-Run)" : "Live"}</span>
-                  </button>
-                )
-              )}
-
-              {channelTab === "instagram" && (
-                isIgRunning ? (
-                  <button
-                    type="button"
-                    onClick={handleStopAutomation}
-                    className="w-full py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-sm transition-all cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    <Square className="w-3.5 h-3.5 fill-current" />
-                    <span>Stop IG Automation</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => handleSimulateSend("FALLBACK")}
-                    className="w-full bg-white hover:bg-zinc-200 text-zinc-900 rounded-xl py-2 px-3 text-xs font-semibold shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-pink-600" />
-                    <span>Test Fallback Trigger</span>
-                  </button>
-                )
-              )}
-            </div>
-          </div>
+          <OutreachConsoleSidebar
+            configuredChannels={configuredChannels} channelTab={channelTab} onChannelTabChange={onChannelTabChange}
+            activeStageIndex={activeStageIndex} isOutreachRunning={isOutreachRunning}
+            isWaRunning={isWaRunning} isEmailRunning={isEmailRunning} isIgRunning={isIgRunning}
+            dryRunMode={dryRunMode} handleSimulateSend={handleSimulateSend} handleStopAutomation={handleStopAutomation}
+            waSent={waSent} waLimit={waLimit} waPct={waPct} waTargetLabel={waTargetLabel}
+            emailSent={emailSent} emailLimit={emailLimit} emailPct={emailPct} emailTargetLabel={emailTargetLabel}
+            igSent={igSent} igLimit={igLimit} igPct={igPct} igTargetLabel={igTargetLabel}
+          />
         </div>
       )}
     </div>
