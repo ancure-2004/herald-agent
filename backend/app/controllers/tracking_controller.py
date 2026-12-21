@@ -3,8 +3,7 @@ from typing import Any, Dict
 from sqlalchemy.orm import Session
 
 from app.schemas.tracking import TrackingEventCreate
-from app.services.clinic_package_service import ClinicPackageService
-from app.services.tracking_service import TrackingService
+from app.services import ClinicPackageService, TrackingService
 
 
 class TrackingController:

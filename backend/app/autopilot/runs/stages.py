@@ -3,10 +3,14 @@ import re
 import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
-from app.autopilot.discovery.base import DiscoveryProvider
-from app.autopilot.discovery.engine import DiscoveryEngine, DiscoveryRunResult, LeadStore
-from app.autopilot.discovery.localities import Locality
-from app.autopilot.discovery.waterfall import CandidateStream
+from app.autopilot.discovery import (
+    CandidateStream,
+    DiscoveryEngine,
+    DiscoveryProvider,
+    DiscoveryRunResult,
+    LeadStore,
+    Locality,
+)
 from app.autopilot.research.doctor import extract_doctor_and_degrees
 from app.autopilot.research.hours import parse_places_opening_hours
 from app.autopilot.runs.context import RunContext
@@ -19,9 +23,9 @@ from app.autopilot.types import Candidate, ResearchedCandidate, VerifiedCandidat
 from app.autopilot.utils.address import extract_locality
 from app.autopilot.verification.identity import get_existing_db_identities
 from app.autopilot.verification.verifier import verify_single_candidate
-from app.llm.client import LLMClient, get_llm_client
+from app.llm import LLMClient, get_llm_client
 from app.models import Lead, Stage
-from app.services.event_bus import emit_pipeline_step
+from app.services import emit_pipeline_step
 
 logger = logging.getLogger("personal_os.autopilot.stages")
 
@@ -387,7 +391,7 @@ def _build_web_search_provider(ctx: RunContext) -> Any:
 
 
 def _build_llm_client() -> LLMClient:
-    from app.llm.client import FakeLLMClient, LLMConfigError
+    from app.llm import FakeLLMClient, LLMConfigError
 
     try:
         return get_llm_client()

@@ -14,7 +14,7 @@ from typing import Any, Dict, Optional
 from pydantic import BaseModel
 
 from app.core.config import get_settings
-from app.llm.client import LLMClient
+from app.llm import LLMClient
 
 _PLACEHOLDER_PATTERN = re.compile(r"\{\{[^}]*\}\}|\{[^}]*\}")
 

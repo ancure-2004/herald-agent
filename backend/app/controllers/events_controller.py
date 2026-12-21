@@ -3,7 +3,7 @@ import queue
 import time
 from typing import Any, Optional
 
-from app.services.event_bus import SSE_SUBSCRIBERS, get_terminal_logs
+from app.services import SSE_SUBSCRIBERS, get_terminal_logs
 
 # Items 15 & 16: Heartbeat interval in seconds.  25s keeps connections alive
 # through most proxies without flooding the stream.

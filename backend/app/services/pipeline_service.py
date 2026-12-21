@@ -184,7 +184,7 @@ class PipelineService:
         testing_mode: bool = False,
         async_mode: bool = False,
     ) -> Dict[str, Any]:
-        from app.autopilot.build.factory_service import DemoFactoryService
+        from app.autopilot.build import DemoFactoryService
 
         if async_mode:
             def _bg_worker():

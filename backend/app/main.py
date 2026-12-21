@@ -49,7 +49,7 @@ from app.middleware.request_id import RequestIdMiddleware
 from app.middleware.security import SecurityHeadersMiddleware
 from app.middleware.timing import TimingMiddleware
 from app.seed import seed_initial_data
-from app.services.event_bus import emit_terminal_log, set_main_event_loop
+from app.services import emit_terminal_log, set_main_event_loop
 
 
 def _startup_recover_stuck_runs(db) -> int:
@@ -64,7 +64,7 @@ def _startup_recover_stuck_runs(db) -> int:
     from datetime import datetime, timezone
 
     from app.models.entities import RunLog
-    from app.services.event_bus import set_autopilot_running
+    from app.services import set_autopilot_running
 
     set_autopilot_running(False, run_id=None)
 

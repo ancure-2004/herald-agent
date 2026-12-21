@@ -21,7 +21,7 @@ from app.db.schema_migrations import ensure_schema_columns
 from app.models.entities import Lead, LeadFact, RunLog, Stage
 from app.repositories.hustle_repo import HustleRepository
 from app.safety import compute_fit_score
-from app.services.event_bus import broadcast_sse, emit_pipeline_step, set_autopilot_running
+from app.services import broadcast_sse, emit_pipeline_step, set_autopilot_running
 
 logger = logging.getLogger("personal_os.autopilot.discovery.service")
 

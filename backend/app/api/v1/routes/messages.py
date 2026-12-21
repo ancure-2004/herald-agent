@@ -107,7 +107,7 @@ def test_ai_connection(payload: AITestRequest, db: Session = Depends(get_db)):
 @router.post("/ai/rag/reindex")
 def reindex_rag_store(db: Session = Depends(get_db)):
     """Backfills and re-indexes all CRM records into the Hybrid RAG index and unloads the model immediately."""
-    from app.services.rag_service import RAGIndexingService
+    from app.services import RAGIndexingService
 
     counts = RAGIndexingService.reindex_all(db)
     return {

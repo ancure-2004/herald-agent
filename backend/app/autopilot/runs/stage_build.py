@@ -1,15 +1,13 @@
 import time
 from typing import Any, Dict, List, Set, Tuple
 
-from app.autopilot.build.lead_factory import create_lead_package_and_facts
-from app.autopilot.build.payload import build_canonical_clinic_payload
-from app.autopilot.build.self_check import run_self_check_gate
-from app.autopilot.discovery.localities import Locality
+from app.autopilot.build import build_canonical_clinic_payload, create_lead_package_and_facts, run_self_check_gate
+from app.autopilot.discovery import Locality
 from app.autopilot.runs.context import RunContext
 from app.autopilot.types import ResearchedCandidate
 from app.autopilot.utils.text import generate_clean_slug
 from app.models.entities import Lead, Stage
-from app.services.event_bus import emit_pipeline_step
+from app.services import emit_pipeline_step
 
 
 def stage_build(

@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.models.entities import Hustle
 from app.schemas.hustle import AvailabilitySetRequest, HustleCreate, HustleUpdate
-from app.services.hustle_service import HustleService
+from app.services import HustleService
 
 
 class HustleController:

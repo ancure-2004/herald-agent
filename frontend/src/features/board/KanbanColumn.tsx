@@ -1,20 +1,16 @@
 "use client";
 
 import React, { useMemo, useState, useCallback } from "react";
-import { Plus, ChevronDown, ChevronRight, Layers } from "lucide-react";
+import { Plus, ChevronDown, ChevronRight } from "lucide-react";
 import { LeadCard } from "./LeadCard";
 import { Lead, Stage } from "@/types";
-
-type BatchableLead = Lead & {
-  custom_fields?: Record<string, unknown> | null;
-  packages?: unknown[] | null;
-};
-
-type BatchableStage = Stage & {
-  is_won?: boolean;
-  is_lost?: boolean;
-  order?: number;
-};
+import {
+  BatchableStage,
+  BatchGroup,
+  compareBatchIds,
+  getBatchId,
+  isLeadClosedLost,
+} from "./KanbanBatchGroup";
 
 interface KanbanColumnProps {
   stage: Stage;

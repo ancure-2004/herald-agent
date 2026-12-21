@@ -12,7 +12,7 @@ from typing import Any, NoReturn
 from app.cli_leads import register_leads_subcommand
 from app.db.session import Base, SessionLocal, engine
 from app.models.entities import Lead, OutboxItem, Package, RunLog
-from app.outbox.dispatcher import OutboxDispatcher
+from app.outbox import OutboxDispatcher
 
 
 class CLIError(Exception):
@@ -264,7 +264,7 @@ def _handle_outbox_send(args: argparse.Namespace) -> dict[str, Any]:
         now = datetime.now(timezone.utc)
         for item in items:
             lead = db.query(Lead).filter(Lead.id == item.lead_id).first()
-            from app.outbox.dispatcher import OutboundMessage
+            from app.outbox import OutboundMessage
 
             msg = OutboundMessage(
                 lead_id=item.lead_id,

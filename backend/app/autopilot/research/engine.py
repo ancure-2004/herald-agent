@@ -11,7 +11,7 @@ from app.autopilot.research.agent import GuardedResearchAgent
 from app.autopilot.research.doctor import extract_doctor_and_degrees
 from app.autopilot.research.entity_match import verify_search_entity_match
 from app.autopilot.research.hours import parse_places_opening_hours
-from app.llm.client import LLMClient
+from app.llm import LLMClient
 
 KNOWN_SERVICES: tuple[str, ...] = (
     "Root Canal",

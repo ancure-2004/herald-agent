@@ -5,8 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.models.entities import Lead
 from app.schemas.lead import CompleteTaskRequest, LeadCreate, LeadUpdate
-from app.services.lead_service import LeadService
-from app.services.message_service import MessageService
+from app.services import LeadService, MessageService
 
 
 class LeadController:
@@ -169,19 +168,19 @@ class LeadController:
 
     @staticmethod
     def list_calls(db: Session, lead_id: int) -> List[Any]:
-        from app.services.call_service import CallService
+        from app.services import CallService
 
         return CallService.list_calls(db, lead_id)
 
     @staticmethod
     def log_call(db: Session, lead_id: int, payload: Any) -> Dict[str, Any]:
-        from app.services.call_service import CallService
+        from app.services import CallService
 
         return CallService.log_call(db, lead_id, payload)
 
     @staticmethod
     def get_call_brief(db: Session, lead_id: int, force_regenerate: bool = False) -> Dict[str, Any]:
-        from app.services.call_service import CallService
+        from app.services import CallService
 
         return CallService.get_call_brief(db, lead_id, force_regenerate=force_regenerate)
 

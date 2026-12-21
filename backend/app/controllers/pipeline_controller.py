@@ -3,7 +3,7 @@ from typing import Any, Dict, List, Optional, Union
 from sqlalchemy.orm import Session
 
 from app.models.entities import RunLog
-from app.services.pipeline_service import PipelineService
+from app.services import PipelineService
 
 
 class PipelineController:

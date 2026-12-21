@@ -9,7 +9,7 @@ from typing import Any, Literal
 from pydantic import BaseModel
 
 from app.autopilot.types import Candidate
-from app.llm.client import LLMClient
+from app.llm import LLMClient
 
 DEFAULT_MAX_TOKENS = 256
 MAX_PROMPT_CHARS = 2000

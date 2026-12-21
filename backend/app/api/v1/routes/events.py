@@ -29,7 +29,7 @@ def clear_terminal_logs_endpoint(
     db: Session = Depends(get_db),
 ) -> Any:
     """Clears the terminal replay for a service (or all): older lines are ignored on reload."""
-    from app.services.event_bus import clear_terminal_logs
+    from app.services import clear_terminal_logs
 
     return clear_terminal_logs(db, service)
 
