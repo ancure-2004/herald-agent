@@ -20,6 +20,7 @@ COPY backend/mcp_server.py /app/backend/mcp_server.py
 WORKDIR /app/backend
 RUN pip install --upgrade pip \
     && pip install -e . \
+    && pip install playwright \
     && playwright install --with-deps chromium
 
 # Create persistent directories for SQLite DB and Demo Build assets
