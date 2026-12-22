@@ -82,3 +82,5 @@ ui_pass/tools/node_modules
 
 tests/ui_pass/screens/
 
+
+.hypothesis/
