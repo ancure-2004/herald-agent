@@ -34,7 +34,6 @@ export function WhatsAppInboxView() {
   const {
     leads,
     activeInboxLeadId,
-    setActiveInboxLeadId,
     sidebarCollapsed,
     setSidebarCollapsed,
     globalAutomationEnabled,

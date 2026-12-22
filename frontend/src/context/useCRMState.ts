@@ -1,19 +1,12 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, apiFetch } from "@/lib/api/client";
-import { getPollingInterval } from "@/lib/utils/polling";
-import { autopilotApi, leadsApi, settingsApi } from "@/api";
-import { useSSE } from "@/hooks/useSSE";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { ApiError } from "@/lib/api/client";
 import { useTheme } from "@/hooks/useTheme";
-import { PipelineStepEvent } from "@/features/cockpit/types";
-import { useSSEEvents } from "@/hooks/useSSEEvents";
-import { useLeadMutations } from "@/hooks/useLeadMutations";
 import {
   CopilotSuggestion,
   Hustle,
   Lead,
-  MainTab,
   RunLog,
   SprintPlan,
   StockPlan,
@@ -25,7 +18,7 @@ import type {
 export type { CRMTab, CRMContextType };
 
 export function useCRMState() {
-  const { isDarkMode, toggleDarkMode, themeMode, setThemeMode } = useTheme();
+  useTheme();
 
   // Data state
   const [selectedLeadId, setSelectedLeadId] = useState<number | null>(null);

@@ -1,6 +1,6 @@
 import React from "react";
 import { QueueItemStatus } from "../types";
-import { RotateCcw, Play, Square, Loader2 } from "lucide-react";
+import { RotateCcw, Play, Square } from "lucide-react";
 
 interface QueueFilterBarProps {
   filter: "ALL" | QueueItemStatus;

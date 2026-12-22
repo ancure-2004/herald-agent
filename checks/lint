@@ -28,10 +28,10 @@ case "$REL_FILE" in
     RC=0
     case "$REL_FILE" in
       frontend/*)
-        OUT="$(cd "$ROOT/frontend" && "$ESLINT_BIN" --format json "$ABS_FILE")" || RC=$?
+        OUT="$(cd "$ROOT/frontend" && "$ESLINT_BIN" --max-warnings=0 --format json "$ABS_FILE")" || RC=$?
         ;;
       checks/examples/*)
-        OUT="$(cd "$ROOT/frontend" && "$ESLINT_BIN" --format json --stdin --stdin-filename "$ROOT/frontend/src/$(basename "$ABS_FILE")" < "$ABS_FILE")" || RC=$?
+        OUT="$(cd "$ROOT/frontend" && "$ESLINT_BIN" --max-warnings=0 --format json --stdin --stdin-filename "$ROOT/frontend/src/$(basename "$ABS_FILE")" < "$ABS_FILE")" || RC=$?
         ;;
     esac
     if [ -z "$OUT" ]; then
@@ -43,7 +43,7 @@ case "$REL_FILE" in
       let hasError = false;
       for (const r of results) {
         for (const m of r.messages || []) {
-          if (m.severity === 2) {
+          if (m.severity >= 1) {
             hasError = true;
             const rule = m.ruleId ? ` (${m.ruleId})` : "";
             console.log(`${process.argv[2]}:${m.line || 1}: ${m.message}${rule}`);

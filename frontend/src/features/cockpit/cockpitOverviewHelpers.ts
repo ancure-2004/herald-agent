@@ -36,7 +36,7 @@ export interface DailyTask {
   done: boolean;
 }
 
-const DEFAULT_DAILY_TASKS: DailyTask[] = [
+export const DEFAULT_DAILY_TASKS: DailyTask[] = [
   { id: "task-1", text: "Review unreplied WhatsApp leads", done: false },
   { id: "task-2", text: "Record pending Clinic-{slug}.mp4 demos", done: false },
   { id: "task-3", text: "Run Discovery batch for NCR", done: false },

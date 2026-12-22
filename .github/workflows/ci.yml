@@ -49,7 +49,7 @@ jobs:
         run: |
           checks/lint-ts-size
           cd frontend
-          npm run lint
+          npx eslint src --max-warnings=0
           npx tsc --noEmit
           npm run build
 

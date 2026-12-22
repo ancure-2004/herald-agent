@@ -1,42 +1,27 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { ApiError, apiFetch } from "@/lib/api/client";
 import { getPollingInterval } from "@/lib/utils/polling";
 import { autopilotApi, leadsApi, settingsApi } from "@/api";
-import { useSSE } from "@/hooks/useSSE";
-import { useTheme } from "@/hooks/useTheme";
-import { PipelineStepEvent } from "@/features/cockpit/types";
-import { useSSEEvents } from "@/hooks/useSSEEvents";
-import { useLeadMutations } from "@/hooks/useLeadMutations";
 import {
-  CopilotSuggestion,
-  Hustle,
-  Lead,
-  MainTab,
-  RunLog,
   SprintPlan,
   StockPlan,
 } from "@/types";
 
 import type {
-  CRMTab, CRMContextType, AssistantHistoryItem, ToastState,
-} from "./CRMContextTypes";
+  CRMTab, CRMContextType, } from "./CRMContextTypes";
 export type { CRMTab, CRMContextType };
 
 export function useCRMData(p: any) {
   const {
-    activeHustleId, setActiveHustleId, hustles, setHustles, leads, setLeads,
-    archivedLeads, setArchivedLeads, setArchivedLoaded, setArchivedLoading,
-    archivedReqIdRef, setSmartViews, setObjections, setAvailabilityDays,
-    setRuns, setTerminalLogs, setCockpitState, stockPlan, setStockPlan,
+    activeHustleId, hustles, setHustles, leads, setLeads,
+    setArchivedLeads, setArchivedLoaded, setArchivedLoading,
+    archivedReqIdRef,     setRuns, setTerminalLogs, stockPlan, setStockPlan,
     setSprintPlan, setCopilotSuggestions, setLoading, setIsBackendOffline,
-    setGlobalAutomationEnabledState, setIsOutreachRunning, setActiveOutreachChannel,
-    searchQuery, activeSmartView, archivedLoaded, isBackendOffline, activeTerminalJob, terminalLogs,
-    notify, activeTab, selectedLeadId, setSelectedLeadId,
-    globalAutomationEnabled, isOutreachRunning, showPreviousRuns,
-    lastLogSeqRef, terminalContainerRef,
+    setGlobalAutomationEnabledState,     searchQuery, activeSmartView, archivedLoaded, isBackendOffline, activeTerminalJob, terminalLogs,
+    notify, selectedLeadId,     globalAutomationEnabled,     lastLogSeqRef, terminalContainerRef,
   } = p;
 
 
@@ -53,7 +38,7 @@ export function useCRMData(p: any) {
       setIsBackendOffline(true);
       return false;
     }
-  }, []);
+  }, [setIsBackendOffline]);
 
   // Sync global automation state from backend settings on mount
   useEffect(() => {
@@ -65,7 +50,7 @@ export function useCRMData(p: any) {
         }
       })
       .catch(() => {});
-  }, []);
+  }, [setGlobalAutomationEnabledState]);
 
   const toggleGlobalAutomation = useCallback(async () => {
     const nextVal = !globalAutomationEnabled;
@@ -82,7 +67,7 @@ export function useCRMData(p: any) {
       setGlobalAutomationEnabledState(!nextVal);
       notify("Failed to update global automation settings", "err");
     }
-  }, [globalAutomationEnabled, notify]);
+  }, [globalAutomationEnabled, notify, setGlobalAutomationEnabledState]);
 
   const setGlobalAutomationEnabled = useCallback(
     async (enabled: boolean) => {
@@ -94,7 +79,7 @@ export function useCRMData(p: any) {
         notify("Failed to update global automation settings", "err");
       }
     },
-    [notify]
+    [notify, setGlobalAutomationEnabledState]
   );
 
   const activeHustle = useMemo(
@@ -124,7 +109,7 @@ export function useCRMData(p: any) {
       }
       return next.slice(-300);
     });
-  }, []);
+  }, [setTerminalLogs]);
 
   const syncTerminalLogs = useCallback(async () => {
     try {
@@ -145,7 +130,7 @@ export function useCRMData(p: any) {
     } catch {
       // ignore
     }
-  }, [appendTerminalLines]);
+  }, [appendTerminalLines, lastLogSeqRef]);
 
   const loadAll = useCallback(async () => {
     try {
@@ -177,7 +162,7 @@ export function useCRMData(p: any) {
     } finally {
       setLoading(false);
     }
-  }, [activeHustleId, searchQuery, notify]);
+  }, [activeHustleId, searchQuery, notify, setHustles, setIsBackendOffline, setLeads, setLoading, setRuns, setSprintPlan, setStockPlan]);
 
   // Lazy-load archived leads cache on demand when smart_view=archived is clicked
   useEffect(() => {
@@ -208,7 +193,7 @@ export function useCRMData(p: any) {
           }
         });
     }
-  }, [activeSmartView, activeHustleId, archivedLoaded, notify]);
+  }, [activeSmartView, activeHustleId, archivedLoaded, notify, archivedReqIdRef, setArchivedLeads, setArchivedLoaded, setArchivedLoading]);
 
   // Invalidate archived leads cache when switching hustle
   useEffect(() => {
@@ -216,7 +201,7 @@ export function useCRMData(p: any) {
     setArchivedLoading(false);
     setArchivedLoaded(false);
     setArchivedLeads([]);
-  }, [activeHustleId]);
+  }, [activeHustleId, archivedReqIdRef, setArchivedLeads, setArchivedLoaded, setArchivedLoading]);
 
   const refreshArchivedLeads = useCallback(async () => {
     if (!activeHustleId) return;
@@ -241,7 +226,7 @@ export function useCRMData(p: any) {
         setArchivedLoading(false);
       }
     }
-  }, [activeHustleId, notify]);
+  }, [activeHustleId, notify, archivedReqIdRef, setArchivedLeads, setArchivedLoaded, setArchivedLoading]);
 
   useEffect(() => {
     loadAll();
@@ -268,7 +253,7 @@ export function useCRMData(p: any) {
       window.removeEventListener("offline", handleOffline);
       window.removeEventListener("online", handleOnline);
     };
-  }, [checkBackendHealth, loadAll, notify]);
+  }, [checkBackendHealth, loadAll, notify, setIsBackendOffline]);
 
   // Periodic health check & reconnection polling with network and visibility backoff when offline
   useEffect(() => {
@@ -308,7 +293,7 @@ export function useCRMData(p: any) {
       .getReplyCopilot(selectedLeadId)
       .then((suggs) => setCopilotSuggestions(suggs))
       .catch(() => setCopilotSuggestions([]));
-  }, [selectedLeadId]);
+  }, [selectedLeadId, setCopilotSuggestions]);
 
   // Terminal poller during active jobs with network and visibility backoff
   useEffect(() => {
@@ -341,7 +326,7 @@ export function useCRMData(p: any) {
     if (terminalContainerRef.current) {
       terminalContainerRef.current.scrollTop = terminalContainerRef.current.scrollHeight;
     }
-  }, [terminalLogs]);
+  }, [terminalLogs, terminalContainerRef]);
 
 
   return {

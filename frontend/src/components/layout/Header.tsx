@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useEffect } from "react";
+import React, { useEffect } from "react";
 import {
   Bell,
   Gauge,
@@ -16,7 +16,6 @@ export function Header() {
     setActiveTab,
     surface,
     setSurface,
-    cmdKOpen,
     setCmdKOpen,
     notify,
     isBackendOffline,
@@ -25,8 +24,6 @@ export function Header() {
 
   const isCockpitActive = activeTab === "autopilot";
   const isCommandActive = activeTab !== "autopilot";
-
-  const triggerInputRef = useRef<HTMLInputElement | null>(null);
 
   // Global Cmd+K / Ctrl+K shortcut is also handled here to toggle the CommandPaletteModal
   useEffect(() => {

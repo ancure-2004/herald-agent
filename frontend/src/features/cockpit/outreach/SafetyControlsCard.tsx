@@ -3,7 +3,7 @@
 import React from "react";
 import { Select } from "@/components/ui/Select";
 import { DispatchEngineSettings } from "../types";
-import { Shield, Clock, Sliders, CheckCircle2, Pause, Play } from "lucide-react";
+import { Shield, Clock, Pause } from "lucide-react";
 
 interface SafetyControlsCardProps {
   settings: DispatchEngineSettings;

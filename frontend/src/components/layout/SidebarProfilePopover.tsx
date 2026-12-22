@@ -1,11 +1,11 @@
 "use client";
 
 import React from "react";
-import { ChevronRight, Clock, Moon, Settings, ShieldCheck, Sun, User } from "lucide-react";
+import { ChevronRight, Clock, Moon, Settings, ShieldCheck, Sun } from "lucide-react";
 import { useCRM } from "@/context/CRMContext";
 
 export function SidebarProfilePopover({ className: positionClasses, onClose }: { className: string; onClose: () => void }) {
-  const { operatorProfile, isDarkMode, toggleDarkMode, setSettingsTab, setSettingsModalOpen, setActiveTab, notify, activeHustle: currentHustle } = useCRM();
+  const { operatorProfile, isDarkMode, toggleDarkMode, setSettingsModalOpen, setActiveTab, notify, activeHustle: currentHustle } = useCRM();
   return (
     <div
       className={`${positionClasses} rounded-2xl bg-[#242529] border border-zinc-700/80 shadow-2xl shadow-black/40 p-2 z-50 text-zinc-100 space-y-2`}

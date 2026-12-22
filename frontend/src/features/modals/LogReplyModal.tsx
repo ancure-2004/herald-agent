@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { MessageSquare, Calendar, X, Clock, Send, Sparkles, CheckCircle2 } from "lucide-react";
+import { MessageSquare, X, Sparkles, CheckCircle2 } from "lucide-react";
 import { useCRM } from "@/context/CRMContext";
 import { messagesApi } from "@/api/messagesApi";
 
@@ -19,7 +19,6 @@ export function LogReplyModal() {
   const [timestamp, setTimestamp] = useState<string>("");
   const [channel, setChannel] = useState<string>("whatsapp");
   const [submitting, setSubmitting] = useState<boolean>(false);
-  const [splitLines, setSplitLines] = useState<boolean>(true);
 
   const activeLead = leads.find((l) => l.id === logReplyLeadId);
 
@@ -53,7 +52,7 @@ export function LogReplyModal() {
         payload.created_at = new Date(timestamp).toISOString();
       }
 
-      const res = await messagesApi.logReply(activeLead.id, payload as any);
+      await messagesApi.logReply(activeLead.id, payload as any);
 
       notify(
         `Reply logged for ${activeLead.name}! Stage updated, follow-up cleared.`,

@@ -78,6 +78,8 @@ export function SSEProvider({ children }: { children: React.ReactNode }) {
     let retryCount = 0;
     let reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
 
+    const boundEvents = boundEventsRef.current;
+
     const connect = () => {
       if (isCancelled) return;
 
@@ -125,7 +127,7 @@ export function SSEProvider({ children }: { children: React.ReactNode }) {
         esRef.current.close();
         esRef.current = null;
       }
-      boundEventsRef.current.clear();
+      boundEvents.clear();
     };
   }, [attachEventListener]);
 

@@ -218,7 +218,7 @@ export function CallsManagementView() {
       setCallBrief(null);
     }
     loadCallsForLead(activeLead);
-  }, [activeLead?.id, loadCallsForLead]);
+  }, [activeLead?.id, loadCallsForLead, activeLead]);
 
   const latestCall = callsList[0] || null;
   const hasUnresolvedFromLastCall = Boolean(

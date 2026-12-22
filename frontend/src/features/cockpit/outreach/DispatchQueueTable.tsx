@@ -4,13 +4,11 @@ import React, { useState, useEffect } from "react";
 import { QueueItem, QueueItemStatus } from "../types";
 import {
   Clock,
-  Send,
   Loader2,
   AlertOctagon,
   CheckCheck,
   Pause,
   AlertTriangle,
-  ExternalLink,
   Mail,
   Zap,
 } from "lucide-react";

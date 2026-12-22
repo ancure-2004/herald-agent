@@ -1,36 +1,21 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, apiFetch } from "@/lib/api/client";
-import { getPollingInterval } from "@/lib/utils/polling";
-import { autopilotApi, leadsApi, settingsApi } from "@/api";
-import { useSSE } from "@/hooks/useSSE";
-import { useTheme } from "@/hooks/useTheme";
-import { PipelineStepEvent } from "@/features/cockpit/types";
-import { useSSEEvents } from "@/hooks/useSSEEvents";
-import { useLeadMutations } from "@/hooks/useLeadMutations";
+import React, { useCallback } from "react";
+import { apiFetch } from "@/lib/api/client";
+import { autopilotApi, settingsApi } from "@/api";
 import {
-  CopilotSuggestion,
-  Hustle,
-  Lead,
-  MainTab,
-  RunLog,
-  SprintPlan,
-  StockPlan,
 } from "@/types";
 
 import type {
-  CRMTab, CRMContextType, AssistantHistoryItem, ToastState,
-} from "./CRMContextTypes";
+  CRMTab, CRMContextType, } from "./CRMContextTypes";
 export type { CRMTab, CRMContextType };
 
 export function useCRMOperations(p: any) {
   const {
-    activeHustleId, activeHustle, notify, loadAll, appendTerminalLines,
+    activeHustleId, notify, loadAll, appendTerminalLines,
     syncTerminalLogs, setActiveTerminalJob, setIsOutreachRunning,
-    setActiveOutreachChannel, setActiveTab, setCockpitState,
-    assistantPrompt, setAssistantPrompt, assistantMode,
+    setActiveOutreachChannel, assistantPrompt, setAssistantPrompt,
     setAssistantHistory, setAssistantLoading,
   } = p;
 
@@ -67,7 +52,7 @@ export function useCRMOperations(p: any) {
         setActiveTerminalJob(null);
       }
     },
-    [activeHustleId, appendTerminalLines, loadAll, notify, syncTerminalLogs]
+    [activeHustleId, appendTerminalLines, loadAll, notify, syncTerminalLogs, setActiveTerminalJob]
   );
 
   const handleDayModeChange = useCallback(
@@ -102,7 +87,7 @@ export function useCRMOperations(p: any) {
     } finally {
       setActiveTerminalJob(null);
     }
-  }, [activeHustleId, appendTerminalLines, loadAll, notify, syncTerminalLogs]);
+  }, [activeHustleId, appendTerminalLines, loadAll, notify, syncTerminalLogs, setActiveTerminalJob]);
 
   const handleRunScout = useCallback(async () => {
     setActiveTerminalJob("1. Scout Agent");
@@ -126,7 +111,7 @@ export function useCRMOperations(p: any) {
     } finally {
       setActiveTerminalJob(null);
     }
-  }, [activeHustleId, appendTerminalLines, loadAll, notify, syncTerminalLogs]);
+  }, [activeHustleId, appendTerminalLines, loadAll, notify, syncTerminalLogs, setActiveTerminalJob]);
 
   const handleRunAuditor = useCallback(
     async (recordVideo: boolean = false) => {
@@ -158,7 +143,7 @@ export function useCRMOperations(p: any) {
         setActiveTerminalJob(null);
       }
     },
-    [activeHustleId, appendTerminalLines, loadAll, notify, syncTerminalLogs]
+    [activeHustleId, appendTerminalLines, loadAll, notify, syncTerminalLogs, setActiveTerminalJob]
   );
 
   const handleRunCloser = useCallback(
@@ -221,7 +206,7 @@ export function useCRMOperations(p: any) {
         }
       }
     },
-    [activeHustleId, appendTerminalLines, loadAll, notify, syncTerminalLogs]
+    [activeHustleId, appendTerminalLines, loadAll, notify, syncTerminalLogs, setActiveOutreachChannel, setActiveTerminalJob, setIsOutreachRunning]
   );
 
   const handleStopAutomation = useCallback(async () => {
@@ -233,7 +218,7 @@ export function useCRMOperations(p: any) {
     } catch (err) {
       notify(err instanceof Error ? err.message : "Failed to stop outreach automation", "err");
     }
-  }, [notify]);
+  }, [notify, setActiveOutreachChannel, setIsOutreachRunning]);
 
   const handleConfirmCommitment = useCallback(
     async (commitmentId: number) => {
@@ -314,7 +299,7 @@ export function useCRMOperations(p: any) {
         setAssistantLoading(false);
       }
     },
-    [activeHustleId, assistantMode, assistantPrompt, loadAll, notify]
+    [activeHustleId, assistantPrompt, loadAll, notify, setAssistantHistory, setAssistantLoading, setAssistantPrompt]
   );
 
   const handleAssistantUndo = useCallback(
@@ -333,7 +318,7 @@ export function useCRMOperations(p: any) {
         notify(err instanceof Error ? err.message : "Failed to undo action", "err");
       }
     },
-    [loadAll, notify]
+    [loadAll, notify, setAssistantHistory]
   );
 
 

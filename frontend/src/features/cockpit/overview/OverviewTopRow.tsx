@@ -3,27 +3,19 @@
 import React from "react";
 import { apiFetch } from "@/lib/api/client";
 import {
-  Activity, ArrowUpRight, Check, CheckCircle2, Download, Eye, MessageSquare,
-  Pause, PhoneCall, Play, Plus, RefreshCw, Send, Square, Video, Zap,
-} from "lucide-react";
+  Activity, Check,   RefreshCw, } from "lucide-react";
 import type { useCockpitOverview } from "./useCockpitOverview";
 
 export type OverviewTopRowProps = ReturnType<typeof useCockpitOverview> & { onNavigate: (tab: "attention" | "discovery" | "factory" | "outreach") => void };
 
 export const OverviewTopRow: React.FC<OverviewTopRowProps> = (props) => {
   const {
-    leads, runs, activeHustleId, activeHustle, globalAutomationEnabled,
-    setSelectedLeadId, notify,
-    attentionData, cockpitState, isRefreshing, activeDayIndex, setActiveDayIndex,
-    engineActionLoading, tasks, newTaskInput, setNewTaskInput,
-    handleToggleTask, handleAddTask, tasksDoneCount, fetchTelemetry, handleManualRefresh,
-    activeLeads, lostLeadsCount, totalClinics, phoneReadyCount, demosBuiltCount,
-    dispatchedCount, dncBlockedCount, unrepliedCount, followupCount, attentionCount,
+    activeHustleId,         cockpitState, isRefreshing, activeDayIndex, setActiveDayIndex,
+        handleManualRefresh,
+    lostLeadsCount, totalClinics, phoneReadyCount, demosBuiltCount,
+    dispatchedCount, dncBlockedCount, attentionCount,
     weeklyData, chartMetrics, activeDayStats, activeMarkerX,
-    phonePct, demoPct, outreachPct, overallReadinessPct, priorityQueue,
-    handleExportTelemetry, isDiscoveryRunning, isFactoryRunning, isOutreachRunning,
-    handleStopEngine, handleStartDiscovery, handleStartFactory, handleStartOutreach,
-    onNavigate,
+                onNavigate,
   } = props;
   return (
     <>

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api/client";
 import { autopilotApi } from "@/api/autopilotApi";
-import { BatchClinic, BatchInfo, BatchMeta, QueueFilter, getOldestBatchId } from "./outreachHubHelpers";
+import { BatchClinic, BatchMeta, QueueFilter, getOldestBatchId } from "./outreachHubHelpers";
 
 interface UseOutreachHubBatchesParams {
   activeHustleId: number;
