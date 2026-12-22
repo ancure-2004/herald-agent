@@ -16,7 +16,7 @@ import { SafetyControlsCard } from "./SafetyControlsCard";
 import { DispatchQueueTable } from "./DispatchQueueTable";
 import { QueueFilterBar } from "./QueueFilterBar";
 import { apiFetch } from "@/lib/api/client";
-import { env } from "@/config/env";
+import { useSSEEvent } from "@/context/SSEContext";
 import { autopilotApi } from "@/api/autopilotApi";
 import { useCRM } from "@/context/CRMContext";
 import {
@@ -141,27 +141,17 @@ export const OutreachTab: React.FC = () => {
   }, [syncOutreachQueueFromDb]);
 
   // SSE subscription to track live WA automation state
-  useEffect(() => {
-    const evtSource = new EventSource(`${env.NEXT_PUBLIC_API_BASE_URL}/api/events`);
-
-    const handleStarted = (e: MessageEvent) => {
-      try {
-        const data = JSON.parse(e.data);
-        if (!data.task || data.task === "closer" || String(data.task).startsWith("closer")) {
-          setIsWaRunning(true);
-        }
-      } catch {
-        setIsWaRunning(true);
-      }
-    };
-    const handleStopped = () => setIsWaRunning(false);
-
-    evtSource.addEventListener("autopilot_started", handleStarted);
-    evtSource.addEventListener("autopilot_stopped", handleStopped);
-    evtSource.addEventListener("run_completed", handleStopped);
-
-    return () => { evtSource.close(); };
+  const handleStarted = useCallback((rawData: unknown) => {
+    const data = (rawData && typeof rawData === "object" ? rawData : null) as { task?: unknown } | null;
+    if (!data?.task || data.task === "closer" || String(data.task).startsWith("closer")) {
+      setIsWaRunning(true);
+    }
   }, []);
+  const handleStopped = useCallback(() => setIsWaRunning(false), []);
+
+  useSSEEvent("autopilot_started", handleStarted);
+  useSSEEvent("autopilot_stopped", handleStopped);
+  useSSEEvent("run_completed", handleStopped);
 
   // Persist real data to the module cache once the first load has completed
   useEffect(() => {

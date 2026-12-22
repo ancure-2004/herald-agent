@@ -12,7 +12,7 @@ import {
   Database,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api/client";
-import { env } from "@/config/env";
+import { useSSEEvent } from "@/context/SSEContext";
 import { DemoFactoryPipelineGraph } from "./DemoFactoryPipelineGraph";
 
 export interface BuildLogEntry {
@@ -106,57 +106,37 @@ export const DemoFactoryConsole: React.FC<DemoFactoryConsoleProps> = ({
     fetchLogs();
   }, [fetchLogs]);
 
-  useEffect(() => {
-    let es: EventSource | null = null;
-    let isCancelled = false;
-
-    try {
-      es = new EventSource(`${env.NEXT_PUBLIC_API_BASE_URL}/api/events`);
-
-      es.addEventListener("terminal_log", (e: MessageEvent) => {
-        if (isCancelled) return;
-        try {
-          const entry: BuildLogEntry = JSON.parse(e.data);
-          const svc = (entry.service || "").toLowerCase();
-          const src = (entry.source || "").toLowerCase();
-          const isBuildService =
-            svc === "building" ||
-            svc.includes("record") ||
-            svc.includes("video") ||
-            svc.includes("walkthrough") ||
-            svc.includes("verify") ||
-            src.includes("record") ||
-            src.includes("video") ||
-            src.includes("walkthrough") ||
-            src.includes("build") ||
-            src.includes("factory") ||
-            src.includes("verify");
-          if (entry.service && !isBuildService) {
-            return;
-          }
-          if (typeof entry.seq === "number" && seenSeqsRef.current.has(entry.seq)) {
-            return;
-          }
-          if (typeof entry.seq === "number") {
-            seenSeqsRef.current.add(entry.seq);
-          }
-          setLogs((prev) => [...prev.slice(-300), entry]);
-          if (!autoScroll) {
-            setNewLogsCount((c) => c + 1);
-          }
-        } catch {
-          // ignore parsing error
-        }
-      });
-    } catch {
-      // offline fallback
+  useSSEEvent("terminal_log", (rawData) => {
+    const entry = (rawData && typeof rawData === "object" ? rawData : null) as BuildLogEntry | null;
+    if (!entry) return;
+    const svc = (entry.service || "").toLowerCase();
+    const src = (entry.source || "").toLowerCase();
+    const isBuildService =
+      svc === "building" ||
+      svc.includes("record") ||
+      svc.includes("video") ||
+      svc.includes("walkthrough") ||
+      svc.includes("verify") ||
+      src.includes("record") ||
+      src.includes("video") ||
+      src.includes("walkthrough") ||
+      src.includes("build") ||
+      src.includes("factory") ||
+      src.includes("verify");
+    if (entry.service && !isBuildService) {
+      return;
     }
-
-    return () => {
-      isCancelled = true;
-      if (es) es.close();
-    };
-  }, [autoScroll]);
+    if (typeof entry.seq === "number" && seenSeqsRef.current.has(entry.seq)) {
+      return;
+    }
+    if (typeof entry.seq === "number") {
+      seenSeqsRef.current.add(entry.seq);
+    }
+    setLogs((prev) => [...prev.slice(-300), entry]);
+    if (!autoScroll) {
+      setNewLogsCount((c) => c + 1);
+    }
+  });
 
   const handleScroll = () => {
     if (!scrollContainerRef.current) return;
