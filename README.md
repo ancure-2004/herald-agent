@@ -123,6 +123,29 @@ chmod +x start.sh
 - **Backend API**: `http://localhost:8000`
 - **Interactive API Docs (Swagger)**: `http://localhost:8000/docs`
 
+### Docker Quickstart
+Run the full backend and frontend stack in one command with Docker Compose:
+```bash
+git clone https://github.com/ancure-2004/herald-agent.git
+cd herald-agent
+cp .env.example .env
+docker compose up -d --build
+```
+
+To also start the optional SearXNG research service:
+```bash
+docker compose --profile research up -d --build
+```
+
+Stop and clean up containers:
+```bash
+docker compose down
+```
+
+- **Frontend Application**: `http://localhost:3000`
+- **Backend API**: `http://localhost:8000`
+- **Interactive API Docs (Swagger)**: `http://localhost:8000/docs`
+
 ### Manual Setup
 ```bash
 # Backend

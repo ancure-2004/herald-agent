@@ -99,3 +99,29 @@ jobs:
         run: |
           node verifier/check-journeys.mjs
           ./verify --full
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare .env from .env.example
+        run: cp .env.example .env
+      - name: Validate and build Docker Compose stack
+        run: |
+          docker compose config -q
+          docker compose build
+      - name: Boot Docker Compose stack and verify health endpoints
+        run: |
+          docker compose up -d
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8000/docs >/dev/null && curl -fsS http://localhost:3000 >/dev/null; then
+              echo "Docker smoke check passed"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+      - name: Tear down Docker Compose stack
+        if: always()
+        run: docker compose down -v
