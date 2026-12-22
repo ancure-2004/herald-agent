@@ -9,7 +9,7 @@ import {
   Database,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api/client";
-import { env } from "@/config/env";
+import { useSSEEvent } from "@/context/SSEContext";
 import { DiscoveryConsoleSteps, PIPELINE_STEPS } from "./DiscoveryConsoleSteps";
 import { ConsoleHeaderBar } from "../ConsoleHeaderBar";
 
@@ -57,7 +57,6 @@ export const DiscoveryConsole: React.FC<DiscoveryConsoleProps> = ({
   const [copied, setCopied] = useState(false);
   const [expandedSqlIds, setExpandedSqlIds] = useState<Set<number | string>>(new Set());
 
-  const [, setConnectionStatus] = useState<"streaming" | "reconnecting" | "offline">("streaming");
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const seenSeqsRef = useRef<Set<number>>(new Set());
 
@@ -92,54 +91,26 @@ export const DiscoveryConsole: React.FC<DiscoveryConsoleProps> = ({
   }, [fetchLogs]);
 
   // Live SSE stream
-  useEffect(() => {
-    let es: EventSource | null = null;
-    let isCancelled = false;
-
-    try {
-      es = new EventSource(`${env.NEXT_PUBLIC_API_BASE_URL}/api/events`);
-
-      es.onopen = () => {
-        if (!isCancelled) setConnectionStatus("streaming");
-      };
-
-      es.onerror = () => {
-        if (!isCancelled) setConnectionStatus("reconnecting");
-      };
-
-      es.addEventListener("terminal_log", (e: MessageEvent) => {
-        if (isCancelled) return;
-        try {
-          const entry: DiscoveryLogEntry = JSON.parse(e.data);
-          if (entry.service && entry.service.toLowerCase() !== "discovery") {
-            return;
-          }
-          if (typeof entry.seq === "number" && seenSeqsRef.current.has(entry.seq)) {
-            return;
-          }
-          if (typeof entry.seq === "number") {
-            seenSeqsRef.current.add(entry.seq);
-          }
-          setLogs((prev) => {
-            const next = [...prev.slice(-250), entry];
-            return next;
-          });
-          if (!autoScroll) {
-            setNewLogsCount((c) => c + 1);
-          }
-        } catch {
-          // Ignore malformed message
-        }
-      });
-    } catch {
-      setConnectionStatus("offline");
+  useSSEEvent("terminal_log", (rawData) => {
+    const entry = (rawData && typeof rawData === "object" ? rawData : null) as DiscoveryLogEntry | null;
+    if (!entry) return;
+    if (entry.service && entry.service.toLowerCase() !== "discovery") {
+      return;
     }
-
-    return () => {
-      isCancelled = true;
-      if (es) es.close();
-    };
-  }, [autoScroll]);
+    if (typeof entry.seq === "number" && seenSeqsRef.current.has(entry.seq)) {
+      return;
+    }
+    if (typeof entry.seq === "number") {
+      seenSeqsRef.current.add(entry.seq);
+    }
+    setLogs((prev) => {
+      const next = [...prev.slice(-250), entry];
+      return next;
+    });
+    if (!autoScroll) {
+      setNewLogsCount((c) => c + 1);
+    }
+  });
 
   // Auto-scroll handler
   const handleScroll = () => {

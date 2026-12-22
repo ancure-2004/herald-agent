@@ -12,7 +12,7 @@ const MultiDevicePreviewDrawer = dynamic(
 );
 import { apiFetch } from "@/lib/api/client";
 import { getPollingInterval } from "@/lib/utils/polling";
-import { env } from "@/config/env";
+import { useSSEEvent } from "@/context/SSEContext";
 import { autopilotApi } from "@/api/autopilotApi";
 import { Sparkles, CheckCircle2, Loader2 } from "lucide-react";
 
@@ -127,37 +127,28 @@ export const DemoFactoryTab: React.FC = () => {
   }, []);
 
   // SSE subscription to track live running state & per-lead updates
-  useEffect(() => {
-    const sseUrl = `${env.NEXT_PUBLIC_API_BASE_URL}/api/events`;
-    const evtSource = new EventSource(sseUrl);
-
-    const handleStarted = () => setIsBuildRunning(true);
-    const handleStopped = () => {
-      setIsBuildRunning(false);
-      setIsLaunchingBatch(false);
-      setIsRetryingRecordings(false);
-      setIsVerifyingLinks(false);
-      fetchBatchMeta();
-      syncRunsFromDb();
-    };
-
-    const handleRefresh = () => {
-      syncRunsFromDb();
-    };
-
-    evtSource.addEventListener("autopilot_started", handleStarted);
-    evtSource.addEventListener("autopilot_stopped", handleStopped);
-    evtSource.addEventListener("run_completed", handleStopped);
-    evtSource.addEventListener("auditor_complete", handleStopped);
-    evtSource.addEventListener("autopilot_build_completed", handleStopped);
-    evtSource.addEventListener("autopilot_retry_recordings_completed", handleStopped);
-    evtSource.addEventListener("lead_updated", handleRefresh);
-    evtSource.addEventListener("pipeline_step", handleRefresh);
-
-    return () => {
-      evtSource.close();
-    };
+  const handleStarted = useCallback(() => setIsBuildRunning(true), []);
+  const handleStopped = useCallback(() => {
+    setIsBuildRunning(false);
+    setIsLaunchingBatch(false);
+    setIsRetryingRecordings(false);
+    setIsVerifyingLinks(false);
+    fetchBatchMeta();
+    syncRunsFromDb();
   }, [fetchBatchMeta, syncRunsFromDb]);
+
+  const handleRefresh = useCallback(() => {
+    syncRunsFromDb();
+  }, [syncRunsFromDb]);
+
+  useSSEEvent("autopilot_started", handleStarted);
+  useSSEEvent("autopilot_stopped", handleStopped);
+  useSSEEvent("run_completed", handleStopped);
+  useSSEEvent("auditor_complete", handleStopped);
+  useSSEEvent("autopilot_build_completed", handleStopped);
+  useSSEEvent("autopilot_retry_recordings_completed", handleStopped);
+  useSSEEvent("lead_updated", handleRefresh);
+  useSSEEvent("pipeline_step", handleRefresh);
 
   // Fast periodic sync while any action is active with network and tab-visibility backoff
   useEffect(() => {
