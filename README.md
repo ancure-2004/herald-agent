@@ -4,10 +4,6 @@
   <h3>Discover local businesses without a website, build tailored Demo Previews, and run human-approved outreach from your terminal or cockpit.</h3>
 
   <p>
-    Built <strong>CLI-first</strong> and <strong>local-first</strong>: run discovery, Playwright 9:16 video rendering, and safe WhatsApp outreach with <strong>Herald CLI</strong>, the <strong>Next.js 16 Cockpit</strong>, <strong>Ask &amp; Do AI</strong>, or <strong>MCP v2.0.0</strong>.
-  </p>
-
-  <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3B82F6?style=for-the-badge" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/python-3.14-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.14" />
     <img src="https://img.shields.io/badge/next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js 16" />
@@ -26,6 +22,10 @@
     <a href="#contributing--license">Contributing</a>
   </p>
 </div>
+
+## What is Herald?
+
+Herald is a **CLI-first, local-first outreach and multi-agent operations engine** that finds local businesses without websites, generates 3 tailored live demo sites + a 9:16 mobile walkthrough video, and manages human-approved WhatsApp outreach. It ships with **Herald CLI**, a **Next.js 16 Management & Cockpit UI**, **Ask & Do AI**, **Slack Socket Mode**, and an 11-tool **MCP v2.0.0** server.
 
 <!-- Paste Product Launch Demo Video URL here (GitHub drag-and-drop asset link) -->
 > **Product Launch Demo:** *Video coming soon - paste GitHub launch video link here.*
