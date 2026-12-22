@@ -23,12 +23,12 @@
   </p>
 </div>
 
+<!-- Paste Product Launch Demo Video URL here (GitHub drag-and-drop asset link) -->
+> **Product Launch Demo:** *Video coming soon - paste GitHub launch video link here.*
+
 ## What is Herald?
 
 Herald is a **CLI-first, local-first outreach and multi-agent operations engine** that finds local businesses without websites, generates 3 tailored live demo sites + a 9:16 mobile walkthrough video, and manages human-approved WhatsApp outreach. It ships with **Herald CLI**, a **Next.js 16 Management & Cockpit UI**, **Ask & Do AI**, **Slack Socket Mode**, and an 11-tool **MCP v2.0.0** server.
-
-<!-- Paste Product Launch Demo Video URL here (GitHub drag-and-drop asset link) -->
-> **Product Launch Demo:** *Video coming soon - paste GitHub launch video link here.*
 
 ---
 
@@ -108,7 +108,7 @@ npm run dev
 ## Full End-to-End Walkthrough
 
 <!-- Paste Full Walkthrough Video URL here (GitHub drag-and-drop asset link) -->
-> **Full App Walkthrough:** *Video coming soon - paste full end-to-end walkthrough link here.*
+https://github.com/user-attachments/assets/ccd70e17-02bf-438a-98c6-df64457b71b4
 
 ---
 
