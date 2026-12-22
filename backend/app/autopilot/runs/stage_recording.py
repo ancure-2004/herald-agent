@@ -45,6 +45,7 @@ def stage_recording(
         base_url=ctx.options.base_url,
         log_cb=ctx.emit,
         testing_mode=ctx.options.testing_mode,
+        cancel_check=ctx.check_cancelled,
     )
     ctx.emit(
         f"Walkthrough recordings complete: {recording_report['recorded_count']}/{len(created_leads)} recordings verified."
