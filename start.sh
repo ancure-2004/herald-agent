@@ -5,12 +5,14 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKEND_DIR="$ROOT_DIR/backend"
 FRONTEND_DIR="$ROOT_DIR/frontend"
 ENGINE_DIR="$ROOT_DIR/engines/dental-clinic-engine"
+ENGINE_PORT="${ENGINE_PORT:-3001}"
+FALLBACK_VENV_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/herald/backend-venv"
 
 echo "=========================================================================="
-echo " Starting Herald - Multi-Agent Operations Engine (Backend: 8000 | UI: 3000 | Engine: 3001)"
+echo " Starting Herald - Multi-Agent Operations Engine (Backend: 8000 | UI: 3000 | Engine: $ENGINE_PORT)"
 echo "=========================================================================="
 
-# 1. Clean up processes listening on 8000, 3000, 3001 before starting
+# 1. Clean up processes listening on 8000, 3000, $ENGINE_PORT before starting
 kill_port() {
   local port="$1"
   if command -v fuser >/dev/null 2>&1; then
@@ -24,10 +26,10 @@ kill_port() {
   fi
 }
 
-echo "--> Checking and freeing ports 8000, 3000, 3001..."
+echo "--> Checking and freeing ports 8000, 3000, $ENGINE_PORT..."
 kill_port 8000
 kill_port 3000
-kill_port 3001
+kill_port "$ENGINE_PORT"
 
 # 2. Trap cleanup on exit
 BACKEND_PID=""
@@ -49,7 +51,7 @@ cleanup() {
   sleep 1
   kill_port 8000
   kill_port 3000
-  kill_port 3001
+  kill_port "$ENGINE_PORT"
   echo "--> Herald services stopped."
 }
 trap cleanup EXIT INT TERM
@@ -66,11 +68,11 @@ if [ -d "$BACKEND_DIR/.venv" ]; then
   fi
 fi
 
-# Fallback: check fallback /tmp venv or system python
+# Fallback: check user-scoped fallback venv or system python
 if [ -z "$PYTHON_BIN" ]; then
-  if [ -x "/tmp/crm_backend_venv/bin/python" ]; then
-    PYTHON_BIN="/tmp/crm_backend_venv/bin/python"
-    UVICORN_BIN="/tmp/crm_backend_venv/bin/uvicorn"
+  if [ -x "$FALLBACK_VENV_DIR/bin/python" ]; then
+    PYTHON_BIN="$FALLBACK_VENV_DIR/bin/python"
+    UVICORN_BIN="$FALLBACK_VENV_DIR/bin/uvicorn"
   fi
 fi
 
@@ -81,10 +83,11 @@ if [ -z "$PYTHON_BIN" ] || [ ! -x "$UVICORN_BIN" ]; then
     PYTHON_BIN="$BACKEND_DIR/.venv/bin/python"
     UVICORN_BIN="$BACKEND_DIR/.venv/bin/uvicorn"
   else
-    echo "--> Warning: Unable to create venv at $BACKEND_DIR/.venv (filesystem constraint). Creating at /tmp/crm_backend_venv..."
-    python3 -m venv "/tmp/crm_backend_venv"
-    PYTHON_BIN="/tmp/crm_backend_venv/bin/python"
-    UVICORN_BIN="/tmp/crm_backend_venv/bin/uvicorn"
+    echo "--> Warning: Unable to create venv at $BACKEND_DIR/.venv (filesystem constraint). Creating at $FALLBACK_VENV_DIR..."
+    mkdir -p "$(dirname "$FALLBACK_VENV_DIR")"
+    python3 -m venv "$FALLBACK_VENV_DIR"
+    PYTHON_BIN="$FALLBACK_VENV_DIR/bin/python"
+    UVICORN_BIN="$FALLBACK_VENV_DIR/bin/uvicorn"
   fi
 
   echo "--> Installing backend dependencies..."
@@ -116,16 +119,16 @@ echo "--> Starting Frontend on http://localhost:3000..."
 ) &
 FRONTEND_PID=$!
 
-# 6. Start Engine (Optional Preview Engine on 3001)
+# 6. Start Engine (Optional Preview Engine on $ENGINE_PORT)
 if [ -d "$ENGINE_DIR" ] && [ -f "$ENGINE_DIR/package.json" ]; then
-  echo "--> Starting Engine on http://localhost:3001..."
+  echo "--> Starting Engine on http://localhost:$ENGINE_PORT..."
   (
     cd "$ENGINE_DIR"
-    exec npm run dev -- -p 3001
+    exec npm run dev -- -p "$ENGINE_PORT"
   ) &
   ENGINE_PID=$!
 else
-  echo "--> Engine directory not found or unconfigured; skipping Engine (3001)."
+  echo "--> Engine directory not found or unconfigured; skipping Engine ($ENGINE_PORT)."
 fi
 
 echo "=========================================================================="
