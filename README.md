@@ -1,9 +1,10 @@
 <div align="center">
-  <h1>Herald</h1>
-  <h3>Local-First Outreach & Multi-Agent Operations Engine</h3>
+  <img src="docs/assets/banner.svg" alt="Herald - Local-First Outreach &amp; Multi-Agent Operations Engine" width="100%" />
+
+  <h3>Discover local businesses without a website, build tailored Demo Previews, and run human-approved outreach from your terminal or cockpit.</h3>
 
   <p>
-    Discover local businesses without a working website, build tailored <strong>Demo Build</strong> previews with automated 9:16 mobile walkthroughs, and run human-approved outreach with native <strong>CLI</strong>, <strong>Ask & Do AI</strong>, <strong>Slack</strong>, and <strong>MCP v2.0.0</strong> support.
+    Built <strong>CLI-first</strong> and <strong>local-first</strong>: run discovery, Playwright 9:16 video rendering, and safe WhatsApp outreach with <strong>Herald CLI</strong>, the <strong>Next.js 16 Cockpit</strong>, <strong>Ask &amp; Do AI</strong>, or <strong>MCP v2.0.0</strong>.
   </p>
 
   <p>
@@ -20,14 +21,14 @@
     <a href="#why-herald--vision">Vision</a> ·
     <a href="#screenshots">Screenshots</a> ·
     <a href="#workflows">Workflows</a> ·
-    <a href="#herald-cli-mcp--safety">CLI & MCP</a> ·
+    <a href="#herald-cli-mcp--safety">Herald CLI &amp; MCP</a> ·
     <a href="#project-structure">Architecture</a> ·
     <a href="#contributing--license">Contributing</a>
   </p>
 </div>
 
 <!-- Paste Product Launch Demo Video URL here (GitHub drag-and-drop asset link) -->
-> **Product Launch Demo:** *Video coming soon - paste GitHub release/launch video link here.*
+> **Product Launch Demo:** *Video coming soon - paste GitHub launch video link here.*
 
 ---
 
@@ -35,13 +36,14 @@
 
 Local service businesses lose high-intent customers every day because they have no working website. Herald turns that entire prospecting-to-demo-to-outreach loop into a **local-first, deterministic, human-in-the-loop operations engine** that runs on your own machine with your own keys.
 
-Our long-term vision ([docs/vision.md](docs/vision.md)) is a **zero-lock-in autonomous growth cockpit**:
-- **Local-first by default:** SQLite persistence, local Playwright + FFmpeg video rendering, and BYOK / local CLI AI (`agy`, Gemini, Groq) with zero mandatory cloud SaaS.
-- **Proof before pitch:** Every prospect gets 3 tailored live demo themes + a 9:16 mobile walkthrough video before a single message is queued.
+Our long-term vision ([docs/vision.md](docs/vision.md)) is a **CLI-first autonomous growth engine**:
+- **CLI-first by design:** Every core operation (discovery, demo builds, outbox dispatch, and diagnostics) is built to run cleanly from the terminal with **Herald CLI**, making it scriptable, headless-ready, and easy to wrap into future `npx` or desktop packages.
+- **Proof before pitch:** Every prospect gets 3 tailored live demo themes (`/modern`, `/premium`, `/warm`) plus a 9:16 mobile walkthrough video before a single message is queued.
 - **Human-in-the-loop safety:** Database-persisted Dry Mode, per-channel daily caps, Do-Not-Contact (DNC) guards, and 1-tap approval in the UI, Slack, or Ask & Do AI.
 
 | Capability | What it gives you |
 | --- | --- |
+| **Herald CLI** | Terminal-first control over discovery runs, demo factory batches, outbox queues, and pipeline status without needing the browser open. |
 | **Waterfall Discovery** | Single-flight target-seeking loop across Google Places, OpenStreetMap Overpass, and local cache with Stage 1 deterministic + Stage 2 AI verification. |
 | **Demo Factory** | Generates tailored `/modern`, `/premium`, and `/warm` previews, verifies HTTP 200 routes, and records 1-by-1 Playwright 9:16 MP4 walkthroughs. |
 | **Outreach & Safety** | Idempotent delivery keys (`lead_id + channel + stage`), persistent Dry Mode, daily channel limits, and instant DNC purge on opt-out. |
@@ -69,7 +71,7 @@ Optional SearXNG research profile:
 docker compose --profile research up -d --build
 ```
 
-### Option 2: Local One-Command Launch
+### Local One-Command Launch
 
 Requires **Node.js 20+** and **Python 3.14** (or 3.12+):
 
@@ -112,16 +114,23 @@ npm run dev
 
 ## Screenshots
 
-| View | Preview |
-| --- | --- |
-| **Management Dashboard** | ![Management Dashboard](docs/assets/screenshots/management-dashboard.jpg) |
-| **Cockpit Overview** | ![Cockpit Overview](docs/assets/screenshots/cockpit-overview.jpg) |
-| **Kanban Pipeline (Hybrid Batches)** | ![Kanban Board](docs/assets/screenshots/kanban-board.png) |
-| **WhatsApp Inbox & AI Replies** | ![WhatsApp Inbox](docs/assets/screenshots/whatsapp-inbox.jpg) |
-| **Discovery Engine** | ![Discovery Engine](docs/assets/screenshots/discovery-engine.jpg) |
-| **Demo Factory** | ![Demo Factory](docs/assets/screenshots/demo-factory.jpg) |
-| **Outreach Automation & Walkthrough** | ![Outreach Automation](docs/assets/screenshots/outreach-automation.jpg) |
-| **Settings (MCP & AI Providers)** | ![Settings MCP](docs/assets/screenshots/settings-mcp.jpg) |
+Herald's Next.js 16 interface pairs a **Management CRM** (drag-and-drop Kanban with Hybrid Batches, WhatsApp-style inbox, AI reply drafting, and Call Briefs) with a **Cockpit Flight Deck** featuring live streaming automation terminals, a built-in 9:16 walkthrough video player, a `Cmd+K` Command Palette, smooth Dark/Light mode transitions, and the **Ask & Do AI** assistant.
+
+| Management Dashboard | Cockpit Overview |
+| :---: | :---: |
+| ![Management Dashboard](docs/assets/screenshots/management-dashboard.jpg) | ![Cockpit Overview](docs/assets/screenshots/cockpit-overview.jpg) |
+
+| Kanban Pipeline (Hybrid Batches) | WhatsApp Inbox & AI Replies |
+| :---: | :---: |
+| ![Kanban Board](docs/assets/screenshots/kanban-board.png) | ![WhatsApp Inbox](docs/assets/screenshots/whatsapp-inbox.jpg) |
+
+| Discovery Engine | Demo Factory |
+| :---: | :---: |
+| ![Discovery Engine](docs/assets/screenshots/discovery-engine.jpg) | ![Demo Factory](docs/assets/screenshots/demo-factory.jpg) |
+
+| Outreach Automation & Walkthrough | Settings (MCP & AI Providers) |
+| :---: | :---: |
+| ![Outreach Automation](docs/assets/screenshots/outreach-automation.jpg) | ![Settings MCP](docs/assets/screenshots/settings-mcp.jpg) |
 
 ---
 
@@ -129,31 +138,26 @@ npm run dev
 
 ### Autonomous Pipeline
 
-```mermaid
-flowchart LR
-  D["1. Discovery Engine<br/>(Google Places / OSM)"] --> V["2. Two-Stage Verification<br/>(Deterministic + AI)"]
-  V --> F["3. Demo Factory<br/>(3 Themes + HTTP 200 Audit)"]
-  F --> R["4. Playwright 9:16<br/>(MP4 Walkthrough)"]
-  R --> G["5. Safety Guards<br/>(Dry Mode + Daily Caps + DNC)"]
-  G --> O["6. Outreach & Inbox<br/>(WhatsApp + AI Replies + Calls)"]
-```
+<p align="center">
+  <img src="docs/assets/pipeline-workflow.svg" alt="Herald Autonomous Pipeline" width="100%" />
+</p>
+
+Each run moves leads through a strict, single-flight pipeline: **Discovery** scrapes local businesses without websites, **Two-Stage Verification** filters out bad numbers/domains, and **Demo Factory** scaffolds 3 live themes, audits HTTP 200 routes, and records sequential 9:16 MP4 walkthroughs. Finally, **Safety Guards** enforce Dry Mode, daily caps, and DNC rules before anything reaches the **Outreach & Inbox** queue.
 
 ### Multi-Interface Architecture
 
-```mermaid
-flowchart TB
-  UI["Next.js 16 UI<br/>(Management + Cockpit + Ask & Do AI)"] --> API["FastAPI Backend<br/>(SQLite + SSE Telemetry)"]
-  CLI["Herald CLI"] --> API
-  MCP["MCP v2.0.0 Server<br/>(11 Tools via stdio)"] --> API
-  SLACK["Slack Socket Mode<br/>(1-Tap Approvals)"] --> API
-```
+<p align="center">
+  <img src="docs/assets/architecture.svg" alt="Herald Multi-Interface Architecture" width="100%" />
+</p>
+
+Herald is designed around one unified **FastAPI Operations Engine** backed by SQLite, SSE live telemetry, and Playwright/FFmpeg. Whether you drive it from **Herald CLI** in your terminal, the **Next.js 16 UI** in your browser, **MCP v2.0.0** from an external coding agent, or **Slack Socket Mode** on your phone, every interface shares the exact same state and safety invariants.
 
 ---
 
 ## Herald CLI, MCP & Safety
 
-- **Herald CLI:** Drive discovery runs, demo builds, and outbox queues directly from the terminal.
-- **MCP v2.0.0 (`backend/mcp_server.py`):** Exposes 11 structured tools (`add_lead`, `bulk_add_leads`, `send_message`, and more) to Antigravity, Claude Code, and Cursor.
+- **Herald CLI (Primary Automation Surface):** Built to be the fastest way to operate Herald—trigger discovery runs, batch-build demos, inspect the outbox, and check system health straight from your terminal, laying the foundation for standalone `npx` CLI distribution.
+- **MCP v2.0.0 (`backend/mcp_server.py`):** Exposes 11 structured tools (`add_lead`, `bulk_add_leads`, `send_message`, and more) over `stdio` JSON-RPC 2.0 to Antigravity, Claude Code, and Cursor.
 - **Safety Invariants (`backend/app/safety.py`):**
   - Cross-process single-flight lock on `runs` (concurrent triggers return `409 Conflict`).
   - Database-persisted **Dry Mode** survives restarts so live messages never fire accidentally.
