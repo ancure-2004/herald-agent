@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Select } from "@/components/ui/Select";
+import { env } from "@/config/env";
 import { DemoRun } from "../types";
 import { X, ExternalLink, Check, Copy, RotateCw } from "lucide-react";
 import {
@@ -96,7 +97,7 @@ export const MultiDevicePreviewDrawer: React.FC<MultiDevicePreviewDrawerProps> =
   useEffect(() => {
     if (!isOpen || !clinicSlug) return;
     let cancelled = false;
-    fetch(`http://localhost:8000/api/v1/public/clinic/${clinicSlug}`)
+    fetch(`${env.NEXT_PUBLIC_API_BASE_URL}/api/v1/public/clinic/${clinicSlug}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (cancelled || !data) return;
