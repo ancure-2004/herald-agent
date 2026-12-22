@@ -16,10 +16,10 @@
   </p>
 
   <p>
-    <a href="#quick-setup">Quick Setup</a> ·
+    <a href="#quickstart">Quickstart</a> ·
     <a href="#why-herald--vision">Vision</a> ·
     <a href="#screenshots">Screenshots</a> ·
-    <a href="#how-it-works">Workflows</a> ·
+    <a href="#workflows">Workflows</a> ·
     <a href="#herald-cli-mcp--safety">CLI & MCP</a> ·
     <a href="#project-structure">Architecture</a> ·
     <a href="#contributing--license">Contributing</a>
@@ -49,9 +49,9 @@ Our long-term vision ([docs/vision.md](docs/vision.md)) is a **zero-lock-in auto
 
 ---
 
-## Quick Setup
+## Quickstart
 
-### Option 1: Docker Compose (Recommended)
+### Docker Quickstart
 
 ```bash
 git clone https://github.com/ancure-2004/herald-agent.git
@@ -125,7 +125,7 @@ npm run dev
 
 ---
 
-## How It Works
+## Workflows
 
 ### Autonomous Pipeline
 
