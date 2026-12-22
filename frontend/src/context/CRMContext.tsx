@@ -1,27 +1,15 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, apiFetch } from "@/lib/api/client";
-import { getPollingInterval } from "@/lib/utils/polling";
-import { autopilotApi, leadsApi, settingsApi } from "@/api";
-import { useSSE } from "@/hooks/useSSE";
+import React, { createContext, useCallback, useEffect, useMemo } from "react";
+import { autopilotApi } from "@/api";
 import { useTheme } from "@/hooks/useTheme";
-import { PipelineStepEvent } from "@/features/cockpit/types";
 import { useSSEEvents } from "@/hooks/useSSEEvents";
 import { useLeadMutations } from "@/hooks/useLeadMutations";
 import {
-  CopilotSuggestion,
-  Hustle,
-  Lead,
-  MainTab,
-  RunLog,
-  SprintPlan,
-  StockPlan,
 } from "@/types";
 
 import type {
-  CRMTab, CRMContextType, AssistantHistoryItem, ToastState,
-} from "./CRMContextTypes";
+  CRMTab, CRMContextType, } from "./CRMContextTypes";
 export type { CRMTab, CRMContextType };
 
 import { useCRMState } from "./useCRMState";
@@ -34,7 +22,7 @@ export function CRMProvider({ children }: { children: React.ReactNode }) {
   const { isDarkMode, toggleDarkMode, themeMode, setThemeMode } = useTheme();
   const state = useCRMState();
   const {
-    selectedLeadId, setSelectedLeadId, activeTab, setActiveTabRaw, previousTab, setPreviousTab, settingsTab, setSettingsTab, surface, setSurface, cockpitTab, setCockpitTab, activeInboxLeadId, setActiveInboxLeadId, operatorProfile, setOperatorProfile, globalAutomationEnabled, setGlobalAutomationEnabledState, activeSmartView, setActiveSmartView, searchQuery, setSearchQuery, sidebarCollapsed, setSidebarCollapsedState, pipelineBoardExpanded, setPipelineBoardExpanded, hustles, setHustles, activeHustleId, setActiveHustleId, leads, setLeads, archivedLeads, setArchivedLeads, archivedLoaded, setArchivedLoaded, archivedLoading, setArchivedLoading, stockPlan, setStockPlan, sprintPlan, setSprintPlan, runs, setRuns, copilotSuggestions, setCopilotSuggestions, loading, setLoading, isBackendOffline, setIsBackendOffline, toast, setToast, sortPopoverOpen, setSortPopoverOpen, filterPopoverOpen, setFilterPopoverOpen, sortBy, setSortBy, sortOrder, setSortOrder, filterMinFit, setFilterMinFit, filterVerifiedOnly, setFilterVerifiedOnly, dashScheduleFilter, setDashScheduleFilter, draggingLeadId, setDraggingLeadId, dragOverStageId, setDragOverStageId, cmdKOpen, setCmdKOpen, cmdSearchQuery, setCmdSearchQuery, settingsModalOpen, setSettingsModalOpen, newLeadModalOpen, setNewLeadModalOpen, logCallModalOpen, setLogCallModalOpen, logCallLeadId, setLogCallLeadId, logReplyModalOpen, setLogReplyModalOpen, logReplyLeadId, setLogReplyLeadId, terminalLogs, setTerminalLogs, activeTerminalJob, setActiveTerminalJob, isOutreachRunning, setIsOutreachRunning, activeOutreachChannel, setActiveOutreachChannel, showPreviousRuns, setShowPreviousRuns, assistantOpen, setAssistantOpen, assistantMode, setAssistantMode, assistantPrompt, setAssistantPrompt, assistantLoading, setAssistantLoading, assistantHistory, setAssistantHistory, updateOperatorProfile, setActiveTab, handleBackToWorkspace, setSidebarCollapsed, archivedReqIdRef, openLogCallModal, openLogReplyModal, openInboxForLead, terminalContainerRef, lastLogSeqRef, notify, closeToast,
+    selectedLeadId, setSelectedLeadId, activeTab, previousTab, settingsTab, setSettingsTab, surface, setSurface, cockpitTab, setCockpitTab, activeInboxLeadId, setActiveInboxLeadId, operatorProfile, globalAutomationEnabled, activeSmartView, setActiveSmartView, searchQuery, setSearchQuery, sidebarCollapsed, pipelineBoardExpanded, setPipelineBoardExpanded, hustles, activeHustleId, setActiveHustleId, leads, setLeads, archivedLeads, setArchivedLeads, archivedLoaded, archivedLoading, stockPlan, sprintPlan, runs, copilotSuggestions, loading, isBackendOffline, toast, sortPopoverOpen, setSortPopoverOpen, filterPopoverOpen, setFilterPopoverOpen, sortBy, setSortBy, sortOrder, setSortOrder, filterMinFit, setFilterMinFit, filterVerifiedOnly, setFilterVerifiedOnly, dashScheduleFilter, setDashScheduleFilter, draggingLeadId, setDraggingLeadId, dragOverStageId, setDragOverStageId, cmdKOpen, setCmdKOpen, cmdSearchQuery, setCmdSearchQuery, settingsModalOpen, setSettingsModalOpen, newLeadModalOpen, setNewLeadModalOpen, logCallModalOpen, setLogCallModalOpen, logCallLeadId, setLogCallLeadId, logReplyModalOpen, setLogReplyModalOpen, logReplyLeadId, setLogReplyLeadId, terminalLogs, setTerminalLogs, activeTerminalJob, setActiveTerminalJob, isOutreachRunning, setIsOutreachRunning, activeOutreachChannel, setActiveOutreachChannel, showPreviousRuns, setShowPreviousRuns, assistantOpen, setAssistantOpen, assistantMode, setAssistantMode, assistantPrompt, setAssistantPrompt, assistantLoading, assistantHistory, setAssistantHistory, updateOperatorProfile, setActiveTab, handleBackToWorkspace, setSidebarCollapsed, openLogCallModal, openLogReplyModal, openInboxForLead, terminalContainerRef, notify, closeToast,
   } = state;
 
   const {
@@ -46,7 +34,7 @@ export function CRMProvider({ children }: { children: React.ReactNode }) {
   const onOutreachChange = useCallback((running: boolean, channel: "whatsapp" | "email" | "instagram" | null) => {
     setIsOutreachRunning(running);
     setActiveOutreachChannel(channel);
-  }, []);
+  }, [setActiveOutreachChannel, setIsOutreachRunning]);
 
   const { liveFeed, latestPipelineStep } = useSSEEvents({
     appendTerminalLines,
@@ -71,7 +59,7 @@ export function CRMProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [activeHustleId]);
+  }, [activeHustleId, setActiveOutreachChannel, setIsOutreachRunning]);
 
   // Action Handlers
   const {
@@ -223,6 +211,42 @@ export function CRMProvider({ children }: { children: React.ReactNode }) {
     activeOutreachChannel,
     handleConfirmCommitment,
   }), [
+    appendTerminalLines,
+    setActiveHustleId,
+    setActiveInboxLeadId,
+    setActiveSmartView,
+    setActiveTerminalJob,
+    setArchivedLeads,
+    setAssistantMode,
+    setAssistantOpen,
+    setAssistantPrompt,
+    setCmdKOpen,
+    setCmdSearchQuery,
+    setCockpitTab,
+    setDashScheduleFilter,
+    setDragOverStageId,
+    setDraggingLeadId,
+    setFilterMinFit,
+    setFilterPopoverOpen,
+    setFilterVerifiedOnly,
+    setLeads,
+    setLogCallLeadId,
+    setLogCallModalOpen,
+    setLogReplyLeadId,
+    setLogReplyModalOpen,
+    setNewLeadModalOpen,
+    setPipelineBoardExpanded,
+    setSearchQuery,
+    setSelectedLeadId,
+    setShowPreviousRuns,
+    setSidebarCollapsed,
+    setSortBy,
+    setSortOrder,
+    setSortPopoverOpen,
+    setSurface,
+    setTerminalLogs,
+    syncTerminalLogs,
+    terminalContainerRef,
     activeTab,
     setActiveTab,
     surface,

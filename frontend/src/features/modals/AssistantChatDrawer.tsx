@@ -7,7 +7,6 @@ import { apiFetch } from "@/lib/api/client";
 
 export function AssistantChatDrawer() {
   const {
-    assistantOpen,
     setAssistantOpen,
     assistantPrompt,
     setAssistantPrompt,

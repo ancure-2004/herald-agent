@@ -2,8 +2,7 @@
 
 import React from "react";
 import {
-  Activity, ArrowUpRight, Check, CheckCircle2, Download, Eye, MessageSquare,
-  Pause, PhoneCall, Play, Plus, RefreshCw, Send, Square, Video, Zap,
+  Download,   RefreshCw, Zap,
 } from "lucide-react";
 import type { useCockpitOverview } from "./useCockpitOverview";
 
@@ -11,18 +10,8 @@ export type OverviewReadinessCardProps = ReturnType<typeof useCockpitOverview>;
 
 export const OverviewReadinessCard: React.FC<OverviewReadinessCardProps> = (props) => {
   const {
-    leads, runs, activeHustleId, activeHustle, globalAutomationEnabled,
-    setSelectedLeadId, notify,
-    attentionData, cockpitState, isRefreshing, activeDayIndex, setActiveDayIndex,
-    engineActionLoading, tasks, newTaskInput, setNewTaskInput,
-    handleToggleTask, handleAddTask, tasksDoneCount, fetchTelemetry, handleManualRefresh,
-    activeLeads, lostLeadsCount, totalClinics, phoneReadyCount, demosBuiltCount,
-    dispatchedCount, dncBlockedCount, unrepliedCount, followupCount, attentionCount,
-    weeklyData, chartMetrics, activeDayStats, activeMarkerX,
-    phonePct, demoPct, outreachPct, overallReadinessPct, priorityQueue,
-    handleExportTelemetry, isDiscoveryRunning, isFactoryRunning, isOutreachRunning,
-    handleStopEngine, handleStartDiscovery, handleStartFactory, handleStartOutreach,
-
+            isRefreshing,         handleManualRefresh,
+    totalClinics,             phonePct, demoPct, outreachPct, overallReadinessPct,     handleExportTelemetry,     
   } = props;
   return (
     <>

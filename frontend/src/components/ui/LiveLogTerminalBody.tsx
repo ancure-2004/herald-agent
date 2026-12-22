@@ -8,7 +8,7 @@ interface LiveLogTerminalBodyProps {
   compact?: boolean;
 }
 
-export function LiveLogTerminalBody({ filteredLogs, compact = false }: LiveLogTerminalBodyProps) {
+export function LiveLogTerminalBody({ filteredLogs }: LiveLogTerminalBodyProps) {
   return (
     <>
             {filteredLogs.length === 0 ? (

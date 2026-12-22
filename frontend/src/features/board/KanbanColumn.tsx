@@ -1,15 +1,10 @@
 "use client";
 
 import React, { useMemo, useState, useCallback } from "react";
-import { Plus, ChevronDown, ChevronRight, Layers } from "lucide-react";
+import { Plus, ChevronDown, ChevronRight } from "lucide-react";
 import { LeadCard } from "./LeadCard";
 import { BatchGroup, getBatchId, compareBatchIds, isLeadClosedLost } from "./KanbanBatchGroup";
 import { Lead, Stage } from "@/types";
-
-type BatchableLead = Lead & {
-  custom_fields?: Record<string, unknown> | null;
-  packages?: unknown[] | null;
-};
 
 type BatchableStage = Stage & {
   is_won?: boolean;
@@ -35,8 +30,6 @@ interface KanbanColumnProps {
   onApproveAndSend?: (lead: Lead) => void;
   onAddLead: () => void;
 }
-
-const UNBATCHED = "UNBATCHED";
 
 const HIGH_INTENT_KEYWORDS = [
   "viewed",

@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
-  ChevronUp,
   Clock,
   Compass,
   Cpu,
@@ -17,17 +16,12 @@ import {
   Layers,
   LayoutGrid,
   MessageSquare,
-  Moon,
   Palette,
-  PanelLeft,
   PanelLeftClose,
   PhoneCall,
   Send,
-  Settings,
-  ShieldCheck,
   Sliders,
   Sparkles,
-  Sun,
   Table as TableIcon,
   User,
 } from "lucide-react";
@@ -43,7 +37,6 @@ export function Sidebar() {
     activeTab,
     setActiveTab,
     surface,
-    setSurface,
     cockpitTab,
     setCockpitTab,
     pipelineBoardExpanded,
@@ -52,14 +45,8 @@ export function Sidebar() {
     setActiveSmartView,
     globalAutomationEnabled,
     toggleGlobalAutomation,
-    hustles,
-    activeHustleId,
-    notify,
-    isDarkMode,
-    toggleDarkMode,
     settingsTab,
     setSettingsTab,
-    setSettingsModalOpen,
     handleBackToWorkspace,
     operatorProfile,
   } = useCRM();
@@ -70,7 +57,6 @@ export function Sidebar() {
 
   const isSettings = activeTab === "settings";
   const isCockpit = surface === "cockpit" || activeTab === "autopilot";
-  const currentHustle = hustles.find((h) => h.id === activeHustleId);
 
   // Close profile dropdown on click outside or Esc key
   useEffect(() => {

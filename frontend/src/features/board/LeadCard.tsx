@@ -8,7 +8,6 @@ import {
   Eye,
   Flame,
   MessageSquare,
-  PhoneCall,
   Send,
   User,
 } from "lucide-react";

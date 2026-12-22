@@ -1,43 +1,12 @@
 "use client";
 
-import React, { useMemo, useState, useEffect, useCallback, useRef } from "react";
-import { Select } from "@/components/ui/Select";
+import React, { useMemo, useEffect, useCallback } from "react";
 import {
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  ChevronDown,
-  Clock,
-  ExternalLink,
-  Layers,
-  Mail,
-  MessageCircle,
-  Play,
-  RefreshCw,
-  RotateCw,
-  Send,
-  Square,
-  Sparkles,
-  Search,
-  Copy,
-  Save,
-  Phone,
-  Video,
-  RotateCcw,
-  Link2,
 } from "lucide-react";
 import { useCRM } from "@/context/CRMContext";
-import { apiFetch } from "@/lib/api/client";
-import { autopilotApi } from "@/api/autopilotApi";
 import { OutreachConsole } from "./outreach/OutreachConsole";
 import {
-  BatchInfo,
-  BatchMeta,
   BatchClinic,
-  ChannelKey,
-  QueueFilter,
-  getOldestBatchId,
-  postJson,
 } from "./outreachHubHelpers";
 import { OutreachHubWorkspace } from "./OutreachHubWorkspace";
 import { OutreachHubQueuePanel } from "./OutreachHubQueuePanel";
@@ -213,7 +182,7 @@ export function OutreachHubSubpage() {
       setEditWaMsg1(c.wa_msg1 || "");
       setEditWaMsg2(c.wa_msg2 || "");
     }
-  }, [hubMode]);
+  }, [hubMode, setEditPhone, setEditWaMsg1, setEditWaMsg2]);
 
   // Auto-select first clinic when batch or filtered clinics load
   useEffect(() => {
@@ -224,7 +193,7 @@ export function OutreachHubSubpage() {
     setSelectedClinicId((prev) =>
       prev !== null && filteredClinics.some((c) => c.id === prev) ? prev : filteredClinics[0].id
     );
-  }, [filteredClinics]);
+  }, [filteredClinics, setSelectedClinicId]);
 
   useEffect(() => {
     if (selectedClinic) syncDeckFrom(selectedClinic);

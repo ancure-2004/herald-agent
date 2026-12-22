@@ -305,7 +305,7 @@ export function useCockpitOverview() {
     }
 
     return list;
-  }, [attentionData, leads]);
+  }, [attentionData, activeLeads]);
 
   // 6. Real JSON Telemetry Export
   const handleExportTelemetry = () => {

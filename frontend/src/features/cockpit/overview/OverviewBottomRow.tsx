@@ -2,26 +2,17 @@
 
 import React from "react";
 import {
-  Activity, ArrowUpRight, Check, CheckCircle2, Download, Eye, MessageSquare,
-  Pause, PhoneCall, Play, Plus, RefreshCw, Send, Square, Video, Zap,
-} from "lucide-react";
+    Play, } from "lucide-react";
 import type { useCockpitOverview } from "./useCockpitOverview";
 
 export type OverviewBottomRowProps = ReturnType<typeof useCockpitOverview> & { onNavigate: (tab: "attention" | "discovery" | "factory" | "outreach") => void };
 
 export const OverviewBottomRow: React.FC<OverviewBottomRowProps> = (props) => {
   const {
-    leads, runs, activeHustleId, activeHustle, globalAutomationEnabled,
+    globalAutomationEnabled,
     latestPipelineStep, bufferHealthPct,
-    setSelectedLeadId, notify,
-    attentionData, cockpitState, isRefreshing, activeDayIndex, setActiveDayIndex,
-    engineActionLoading, tasks, newTaskInput, setNewTaskInput,
-    handleToggleTask, handleAddTask, tasksDoneCount, fetchTelemetry, handleManualRefresh,
-    activeLeads, lostLeadsCount, totalClinics, phoneReadyCount, demosBuiltCount,
-    dispatchedCount, dncBlockedCount, unrepliedCount, followupCount, attentionCount,
-    weeklyData, chartMetrics, activeDayStats, activeMarkerX,
-    phonePct, demoPct, outreachPct, overallReadinessPct, priorityQueue,
-    handleExportTelemetry, isDiscoveryRunning, isFactoryRunning, isOutreachRunning,
+            engineActionLoading,         totalClinics, phoneReadyCount, demosBuiltCount,
+    dispatchedCount, dncBlockedCount,         phonePct, demoPct, outreachPct,     isDiscoveryRunning, isFactoryRunning, isOutreachRunning,
     handleStopEngine, handleStartDiscovery, handleStartFactory, handleStartOutreach,
     onNavigate,
   } = props;

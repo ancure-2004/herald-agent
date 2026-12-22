@@ -143,6 +143,7 @@ export const LeadDataTable: React.FC<LeadDataTableProps> = ({
 
   const tableContainerRef = useRef<HTMLDivElement | null>(null);
 
+  // eslint-disable-next-line react-hooks/incompatible-library
   const rowVirtualizer = useVirtualizer({
     count: flatRows.length,
     getScrollElement: () => tableContainerRef.current,

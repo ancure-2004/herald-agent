@@ -2,10 +2,10 @@
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { Select } from "@/components/ui/Select";
-import { ArrowDown, Check, ChevronDown, ChevronUp, Copy, Filter, Loader2, Pause, Play, RotateCcw, Search, Terminal, Trash2 } from "lucide-react";
+import { ArrowDown, Check, ChevronDown, ChevronUp, Copy, Loader2, Pause, Play, Search, Terminal, Trash2 } from "lucide-react";
 import { LiveLogTerminalBody } from "./LiveLogTerminalBody";
 import { apiFetch } from "@/lib/api/client";
-import { env } from "@/config/env";
+import { useSSEEvent } from "@/context/SSEContext";
 
 import type { TerminalLogEntry, LiveLogTerminalProps } from "./LiveLogTerminalTypes";
 export type { TerminalLogEntry, LiveLogTerminalProps };
@@ -76,80 +76,45 @@ export function LiveLogTerminal({
     fetchLogs();
   }, [fetchLogs]);
 
-  // Live SSE connection & event streaming
-  useEffect(() => {
-    let es: EventSource | null = null;
-    let isCancelled = false;
-
-    try {
-      es = new EventSource(`${env.NEXT_PUBLIC_API_BASE_URL}/api/events`);
-
-      es.onopen = () => {
-        if (!isCancelled) setConnectionStatus("streaming");
-      };
-
-      es.onerror = () => {
-        if (!isCancelled) setConnectionStatus("reconnecting");
-      };
-
-      // Named event: terminal_log
-      es.addEventListener("terminal_log", (e: MessageEvent) => {
-        if (isCancelled) return;
-        try {
-          const entry: TerminalLogEntry = JSON.parse(e.data);
-          if (typeof entry.seq === "number" && seenSeqsRef.current.has(entry.seq)) {
-            return;
-          }
-          if (typeof entry.seq === "number") {
-            seenSeqsRef.current.add(entry.seq);
-          }
-
-          // Service category check
-          const entryService = (entry.service || "").toLowerCase();
-          if (
-            selectedService &&
-            selectedService.toLowerCase() !== "all" &&
-            entryService !== selectedService.toLowerCase()
-          ) {
-            return;
-          }
-
-          // Lead ID filter check
-          if (typeof leadId === "number" && entry.lead_id !== leadId) {
-            return;
-          }
-
-          setLogs((prev) => [...prev.slice(-499), entry]);
-
-          if (!autoScroll) {
-            setNewLogsCount((c) => c + 1);
-          }
-        } catch {
-          // ignore parsing error
-        }
-      });
-
-      // Named event: autopilot_state
-      es.addEventListener("autopilot_state", (e: MessageEvent) => {
-        if (isCancelled) return;
-        try {
-          const data = JSON.parse(e.data);
-          setJobStatus(data.is_running ? "running" : "idle");
-        } catch {
-          // ignore parsing error
-        }
-      });
-    } catch {
-      if (!isCancelled) setConnectionStatus("offline");
+  // Live SSE event streaming via shared SSEProvider
+  useSSEEvent("terminal_log", (raw: unknown) => {
+    setConnectionStatus("streaming");
+    const entry = raw as TerminalLogEntry;
+    if (!entry || typeof entry !== "object") return;
+    if (typeof entry.seq === "number" && seenSeqsRef.current.has(entry.seq)) {
+      return;
+    }
+    if (typeof entry.seq === "number") {
+      seenSeqsRef.current.add(entry.seq);
     }
 
-    return () => {
-      isCancelled = true;
-      if (es) {
-        es.close();
-      }
-    };
-  }, [selectedService, leadId, autoScroll]);
+    const entryService = (entry.service || "").toLowerCase();
+    if (
+      selectedService &&
+      selectedService.toLowerCase() !== "all" &&
+      entryService !== selectedService.toLowerCase()
+    ) {
+      return;
+    }
+
+    if (typeof leadId === "number" && entry.lead_id !== leadId) {
+      return;
+    }
+
+    setLogs((prev) => [...prev.slice(-499), entry]);
+
+    if (!autoScroll) {
+      setNewLogsCount((c) => c + 1);
+    }
+  });
+
+  useSSEEvent("autopilot_state", (raw: unknown) => {
+    setConnectionStatus("streaming");
+    const data = raw as { is_running?: boolean };
+    if (data && typeof data === "object") {
+      setJobStatus(data.is_running ? "running" : "idle");
+    }
+  });
 
   // Auto-scroll handler
   const handleScroll = () => {

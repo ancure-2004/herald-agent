@@ -22,4 +22,8 @@ echo "setup: frontend packages"
 echo "setup: verifier packages (system Chrome, no browser download)"
 (cd verifier && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci --no-audit --no-fund --loglevel=error)
 
+if [ -d .git ]; then
+  git config core.hooksPath .githooks
+fi
+
 echo "setup: done"

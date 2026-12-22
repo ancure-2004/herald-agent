@@ -98,7 +98,6 @@ export function DashboardView() {
     () => `${currentMonthName} 1 - ${currentMonthName} ${daysInMonth}, ${currentYear}`,
     [currentMonthName, daysInMonth, currentYear]
   );
-  const pipelineMonth = useMemo(() => `${currentMonthName} ${currentYear}`, [currentMonthName, currentYear]);
 
   // Active leads (excluding CLOSED_LOST, LOST, DNC, Archived)
   const activeLeads = useMemo(() => leads.filter((l) => !isLeadLost(l)), [leads]);

@@ -2,44 +2,15 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import {
-  Archive,
-  ArrowLeft,
-  CheckCircle2,
-  ChevronDown,
-  ChevronRight,
   ChevronUp,
-  Clock,
-  Compass,
-  Cpu,
-  Flame,
-  Gauge,
-  Home,
-  Layers,
-  LayoutGrid,
-  MessageSquare,
-  Moon,
-  Palette,
-  PanelLeft,
-  PanelLeftClose,
-  PhoneCall,
-  Send,
-  Settings,
-  ShieldCheck,
-  Sliders,
-  Sparkles,
-  Sun,
-  Table as TableIcon,
-  User,
 } from "lucide-react";
-import { useCRM, CRMTab } from "@/context/CRMContext";
+import { useCRM } from "@/context/CRMContext";
 
 
 export function SidebarFooter({ renderProfilePopover }: { renderProfilePopover: (cls: string) => React.ReactNode }) {
   const {
     globalAutomationEnabled, toggleGlobalAutomation,
-    operatorProfile, setSettingsModalOpen, setSettingsTab, setActiveTab,
-    isDarkMode, toggleDarkMode,
-  } = useCRM();
+    operatorProfile,       } = useCRM();
   const [profileMenuOpen, setProfileMenuOpen] = useState<boolean>(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 

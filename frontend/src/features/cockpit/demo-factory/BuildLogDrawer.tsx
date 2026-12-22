@@ -13,7 +13,6 @@ import {
   ArrowDown,
   Video,
   Globe,
-  FileCode2,
 } from "lucide-react";
 
 interface BuildLogDrawerProps {

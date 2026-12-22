@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Select } from "@/components/ui/Select";
-import { PhoneCall, Clock, X, CheckCircle2, Sparkles, AlertCircle } from "lucide-react";
+import { PhoneCall, X, CheckCircle2, Sparkles } from "lucide-react";
 import { useCRM } from "@/context/CRMContext";
 import { apiFetch } from "@/lib/api/client";
 

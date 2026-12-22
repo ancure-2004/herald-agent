@@ -25,9 +25,7 @@ export const DemoFactoryTab: React.FC = () => {
   const [runs, setRuns] = useState<DemoRun[]>(() => demoFactoryTabCache?.runs ?? []);
   const [hasLoaded, setHasLoaded] = useState<boolean>(() => demoFactoryTabCache !== null);
   const [filter, setFilter] = useState<RunStatus | "ALL">("ALL");
-  const [activeLogRun, setActiveLogRun] = useState<DemoRun | null>(null);
   const [activePreviewRun, setActivePreviewRun] = useState<DemoRun | null>(null);
-  const [isLogDrawerOpen, setIsLogDrawerOpen] = useState(false);
   const [isPreviewDrawerOpen, setIsPreviewDrawerOpen] = useState(false);
   const [notification, setNotification] = useState<string | null>(null);
   const [isLaunchingBatch, setIsLaunchingBatch] = useState<boolean>(false);
@@ -234,9 +232,6 @@ export const DemoFactoryTab: React.FC = () => {
       )
     );
     showNotification(`Restarted build for ${runId} with clean cache`);
-    if (activeLogRun?.id === runId) {
-      setIsLogDrawerOpen(false);
-    }
   };
 
   const handleLaunchBatch = async () => {
@@ -341,7 +336,6 @@ export const DemoFactoryTab: React.FC = () => {
   const failedRunsCount = runs.filter((r) => r.status === "FAILED").length;
   const passRateNum = parseInt(kpiMetrics.passRate.replace("%", ""), 10) || 100;
   const recordedVideosCount = runs.filter((r) => Boolean(r.preview?.videoFilePath)).length;
-  const isBatchBuilding = isBuildRunning || isLaunchingBatch;
   const activeStageHint = useMemo<1 | 2 | 3 | 4 | 5 | null>(() => {
     const map: Record<string, 1 | 2 | 3 | 4 | 5> = { SCAFFOLDING: 1, BUILDING: 2, DEPLOYING: 3, RECORDING: 4, READY: 5 };
     for (const r of runs) if (map[String(r.status)]) return map[String(r.status)];

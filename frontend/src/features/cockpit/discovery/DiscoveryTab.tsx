@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, useCallback } from "react";
-import { Select } from "@/components/ui/Select";
 import { DiscoveryLead, CockpitStateResponse } from "../types";
 import { LeadDataTable } from "./LeadDataTable";
 import { FloatingActionBar } from "./FloatingActionBar";
@@ -10,21 +9,14 @@ import { DiscoveryLeadDrawer } from "./DiscoveryLeadDrawer";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { apiFetch } from "@/lib/api/client";
 import { getPollingInterval } from "@/lib/utils/polling";
-import { DELHI_NCR_PRESETS, isLeadLost, mapLeadToDiscoveryLead } from "./discoveryHelpers";
+import { isLeadLost, mapLeadToDiscoveryLead } from "./discoveryHelpers";
 import { DiscoveryFunnelBento } from "./DiscoveryFunnelBento";
 import { DiscoveryLauncherToolbar } from "./DiscoveryLauncherToolbar";
 
 export { mapLeadToDiscoveryLead };
 import {
-  Sparkles,
   CheckCircle2,
-  Compass,
-  Loader2,
   Database,
-  MapPin,
-  FlaskConical,
-  Square,
-  ChevronDown,
 } from "lucide-react";
 
 type FilterView = "all" | "needs-verification" | "high-intent" | "ready-for-demo";

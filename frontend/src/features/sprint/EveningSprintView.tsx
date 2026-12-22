@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ArrowRight, CheckCircle2, ChevronRight, Flame, ShieldCheck, Zap } from "lucide-react";
+import { ChevronRight, Flame, ShieldCheck, Zap } from "lucide-react";
 import { useCRM } from "@/context/CRMContext";
 
 export function EveningSprintView() {

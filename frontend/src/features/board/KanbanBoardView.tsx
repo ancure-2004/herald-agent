@@ -251,7 +251,7 @@ export function KanbanBoardView() {
         }
         return 0;
       });
-  }, [leads, archivedLeads, activeSmartView, activeHustle?.stages, isAllActive, filterMinFit, filterVerifiedOnly, searchQuery, sortBy, sortOrder]);
+  }, [leads, archivedLeads, activeSmartView, activeHustle?.stages, filterMinFit, filterVerifiedOnly, searchQuery, sortBy, sortOrder]);
 
   // Overall count for Total in View badge
   const totalCount = useMemo(() => {

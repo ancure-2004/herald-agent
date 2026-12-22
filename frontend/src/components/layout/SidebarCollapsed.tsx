@@ -1,36 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React from "react";
 import {
-  Archive,
   ArrowLeft,
-  CheckCircle2,
-  ChevronDown,
-  ChevronRight,
-  ChevronUp,
-  Clock,
-  Compass,
-  Cpu,
-  Flame,
-  Gauge,
-  Home,
-  Layers,
-  LayoutGrid,
-  MessageSquare,
-  Moon,
-  Palette,
   PanelLeft,
-  PanelLeftClose,
-  PhoneCall,
-  Send,
-  Settings,
-  ShieldCheck,
-  Sliders,
-  Sparkles,
-  Sun,
-  Table as TableIcon,
-  User,
 } from "lucide-react";
 import { useCRM, CRMTab } from "@/context/CRMContext";
 

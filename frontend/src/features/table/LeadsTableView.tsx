@@ -187,7 +187,7 @@ export const LeadsTableView = React.memo(function LeadsTableView() {
     }
 
     return result;
-  }, [leads, searchQuery, monthFilter, stageFilter, outreachFilter, batchFilter, foundDateFilter]);
+  }, [leads, searchQuery, monthFilter, stageFilter, outreachFilter, batchFilter, foundDateFilter, stages]);
 
   // ---------------------------------------------------------------------------
   // KPI Metrics (Calculated from filteredLeads to stay strictly in scope)

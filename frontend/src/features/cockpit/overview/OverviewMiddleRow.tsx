@@ -2,27 +2,19 @@
 
 import React from "react";
 import {
-  Activity, ArrowUpRight, Check, CheckCircle2, Download, Eye, MessageSquare,
-  Pause, PhoneCall, Play, Plus, RefreshCw, Send, Square, Video, Zap,
-} from "lucide-react";
+  ArrowUpRight, Check, CheckCircle2, Eye, MessageSquare,
+  PhoneCall, Plus, Square, } from "lucide-react";
 import type { useCockpitOverview } from "./useCockpitOverview";
 
 export type OverviewMiddleRowProps = ReturnType<typeof useCockpitOverview> & { onNavigate: (tab: "attention" | "discovery" | "factory" | "outreach") => void };
 
 export const OverviewMiddleRow: React.FC<OverviewMiddleRowProps> = (props) => {
   const {
-    leads, runs, activeHustleId, activeHustle, globalAutomationEnabled,
-    setSelectedLeadId, openInboxForLead, openLogCallModal, notify,
-    attentionData, cockpitState, isRefreshing, activeDayIndex, setActiveDayIndex,
-    engineActionLoading, tasks, newTaskInput, setNewTaskInput,
-    handleToggleTask, handleAddTask, tasksDoneCount, fetchTelemetry, handleManualRefresh,
-    activeLeads, lostLeadsCount, totalClinics, phoneReadyCount, demosBuiltCount,
-    dispatchedCount, dncBlockedCount, unrepliedCount, followupCount, attentionCount,
-    weeklyData, chartMetrics, activeDayStats, activeMarkerX,
-    phonePct, demoPct, outreachPct, overallReadinessPct, priorityQueue,
-    handleExportTelemetry, isDiscoveryRunning, isFactoryRunning, isOutreachRunning,
-    handleStopEngine, handleStartDiscovery, handleStartFactory, handleStartOutreach,
-    onNavigate,
+        setSelectedLeadId, openInboxForLead, openLogCallModal, notify,
+    cockpitState,     tasks, newTaskInput, setNewTaskInput,
+    handleToggleTask, handleAddTask, tasksDoneCount,     totalClinics, demosBuiltCount,
+            priorityQueue,
+        handleStopEngine,     onNavigate,
   } = props;
   return (
     <>

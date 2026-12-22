@@ -6,7 +6,6 @@ FRONTEND_SRC = REPO_ROOT / "frontend" / "src"
 ALLOWED_FILES = {
     FRONTEND_SRC / "context" / "SSEContext.tsx",
     FRONTEND_SRC / "hooks" / "useSSE.ts",
-    FRONTEND_SRC / "components" / "ui" / "LiveLogTerminal.tsx",
 }
 
 SOURCE_SUFFIXES = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"}

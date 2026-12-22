@@ -1,15 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, apiFetch } from "@/lib/api/client";
-import { getPollingInterval } from "@/lib/utils/polling";
-import { autopilotApi, leadsApi, settingsApi } from "@/api";
-import { useSSE } from "@/hooks/useSSE";
-import { useTheme } from "@/hooks/useTheme";
+import React from "react";
 import { PipelineStepEvent } from "@/features/cockpit/types";
-import { useSSEEvents } from "@/hooks/useSSEEvents";
-import { useLeadMutations } from "@/hooks/useLeadMutations";
 import {
   CopilotSuggestion,
   Hustle,
@@ -224,7 +217,5 @@ export interface CRMContextType {
   activeOutreachChannel: "whatsapp" | "email" | "instagram" | null;
   handleConfirmCommitment: (commitmentId: number) => Promise<void>;
 }
-
-const CRMContext = createContext<CRMContextType | null>(null);
 
 

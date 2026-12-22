@@ -5,7 +5,6 @@ import {
   QueueItem,
   QueueItemStatus,
   DailyCapacityMetrics,
-  MailboxAccount,
   DispatchEngineSettings,
   DeliverabilityStatus,
 } from "../types";
@@ -22,10 +21,7 @@ import { useCRM } from "@/context/CRMContext";
 import {
   ShieldCheck,
   CheckCircle2,
-  RotateCcw,
   Loader2,
-  Play,
-  Square,
 } from "lucide-react";
 
 export function mapBatchClinicsToQueueItems(clinics: Array<Record<string, any>>): QueueItem[] {
@@ -82,7 +78,6 @@ export const OutreachTab: React.FC = () => {
   const [queue, setQueue] = useState<QueueItem[]>(() => outreachTabCache?.queue ?? []);
   const [metrics, setMetrics] = useState<DailyCapacityMetrics>(() => outreachTabCache?.metrics ?? EMPTY_CAPACITY_METRICS);
   const [hasLoaded, setHasLoaded] = useState<boolean>(() => outreachTabCache !== null);
-  const [mailboxes] = useState<MailboxAccount[]>([]);
   const [settings, setSettings] = useState<DispatchEngineSettings>(initialDispatchSettings);
   const [filter, setFilter] = useState<QueueItemStatus | "ALL">("ALL");
   const [notification, setNotification] = useState<string | null>(null);
