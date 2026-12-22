@@ -52,8 +52,6 @@ class LocalCLIProvider(LLMProvider):
             "agy",
             "--model",
             self.model,
-            "--effort",
-            "low",
             "--disable-slash-commands",
             "--dangerously-skip-permissions",
             "--output-format",
@@ -179,8 +177,6 @@ class LocalCLIProvider(LLMProvider):
             "agy",
             "--model",
             self.model,
-            "--effort",
-            "low",
             "--disable-slash-commands",
             "--dangerously-skip-permissions",
         ]
