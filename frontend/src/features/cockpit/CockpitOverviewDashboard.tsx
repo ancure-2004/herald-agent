@@ -23,7 +23,9 @@ export const CockpitOverviewDashboard: React.FC<CockpitOverviewDashboardProps> =
         <OverviewTopRow {...overview} onNavigate={onNavigate} />
         <OverviewReadinessCard {...overview} />
       </div>
-      <OverviewMiddleRow {...overview} onNavigate={onNavigate} />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+        <OverviewMiddleRow {...overview} onNavigate={onNavigate} />
+      </div>
       <OverviewBottomRow {...overview} onNavigate={onNavigate} />
     </div>
   );

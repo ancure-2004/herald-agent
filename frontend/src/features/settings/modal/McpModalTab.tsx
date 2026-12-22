@@ -74,7 +74,7 @@ export function McpModalTab({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {[
             { id: "auto", label: "Auto (Recommended)", desc: "Prioritizes Gemini BYOK, then Groq, then local agy CLI bridge.", badge: "Adaptive" },
-            { id: "local_cli", label: "Local CLI Bridge", desc: "Zero API cost via local agy CLI (gemini-3.8-flash-low).", badge: hasLocalCli ? "Installed" : "Not Found", badgeColor: hasLocalCli ? "text-emerald-500" : "text-amber-500" },
+            { id: "local_cli", label: "Local CLI Bridge", desc: "Zero API cost via local agy CLI (gemini-helium-low).", badge: hasLocalCli ? "Installed" : "Not Found", badgeColor: hasLocalCli ? "text-emerald-500" : "text-amber-500" },
             { id: "gemini", label: "Gemini BYOK", desc: "Direct REST API call to gemini-2.5-flash with your own key.", badge: hasGeminiKey ? "Key Saved" : "No Key", badgeColor: hasGeminiKey ? "text-emerald-500" : "text-slate-400" },
             { id: "groq", label: "Groq BYOK", desc: "High-speed Llama-3.3-70b-versatile via Groq REST API.", badge: hasGroqKey ? "Key Saved" : "No Key", badgeColor: hasGroqKey ? "text-emerald-500" : "text-slate-400" },
           ].map((p) => {
