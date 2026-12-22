@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import { SSEProvider } from "@/context/SSEContext";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -33,7 +34,7 @@ export default function RootLayout({
       <body
         className={`antialiased selection:bg-indigo-600/30 selection:text-indigo-600 dark:selection:text-indigo-200 bg-[#FAF8F5] dark:bg-[#09090B] text-slate-900 dark:text-zinc-100 h-full overflow-hidden transition-colors duration-200 ${plusJakartaSans.className} font-sans`}
       >
-        {children}
+        <SSEProvider>{children}</SSEProvider>
       </body>
     </html>
   );
