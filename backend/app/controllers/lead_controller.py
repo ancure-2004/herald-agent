@@ -124,7 +124,11 @@ class LeadController:
         import os
         import shutil
         import subprocess
+        from pathlib import Path
 
+        from fastapi import HTTPException
+
+        from app.autopilot.config import DENTAL_RECORDER_DIR
         from app.core.exceptions import NotFoundError
         from app.core.logging import logger
 
@@ -132,7 +136,17 @@ class LeadController:
         if not path_str or not os.path.exists(path_str):
             raise NotFoundError("No walkthrough recording found for this lead.")
 
-        abs_path = os.path.abspath(path_str)
+        recordings_root = (DENTAL_RECORDER_DIR / "recordings").resolve()
+        resolved_path = Path(path_str).resolve()
+        try:
+            resolved_path.relative_to(recordings_root)
+        except ValueError:
+            raise HTTPException(
+                status_code=400,
+                detail="Recording path is outside the recordings root.",
+            )
+
+        abs_path = str(resolved_path)
         filename = os.path.basename(abs_path)
         copied_system = False
 
