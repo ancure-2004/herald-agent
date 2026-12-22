@@ -1,130 +1,58 @@
-```
- _   _ _____ ____      _    _     ____
-| | | | ____|  _ \    / \  | |   |  _ \
-| |_| |  _| | |_) |  / _ \ | |   | | | |
-|  _  | |___|  _ <  / ___ \| |___| |_| |
-|_| |_|_____|_| \_\/_/   \_\_____|____/
-```
+<div align="center">
+  <h1>Herald</h1>
+  <h3>Local-First Outreach & Multi-Agent Operations Engine</h3>
 
-# Herald - Local-First Outreach & Multi-Agent Operations Engine
+  <p>
+    Discover local businesses without a working website, build tailored <strong>Demo Build</strong> previews with automated 9:16 mobile walkthroughs, and run human-approved outreach with native <strong>CLI</strong>, <strong>Ask & Do AI</strong>, <strong>Slack</strong>, and <strong>MCP v2.0.0</strong> support.
+  </p>
 
-> **Everything, handled automatically.**
-> Herald discovers local businesses without a working website, builds tailored **Demo Build** previews, and manages human-approved outreach with native CLI, Slack, and Model Context Protocol (MCP) support.
+  <p>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3B82F6?style=for-the-badge" alt="MIT License" /></a>
+    <img src="https://img.shields.io/badge/python-3.14-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.14" />
+    <img src="https://img.shields.io/badge/next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js 16" />
+    <img src="https://img.shields.io/badge/docker-compose-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker Compose" />
+    <img src="https://img.shields.io/badge/MCP-v2.0.0-10B981?style=for-the-badge" alt="MCP v2.0.0" />
+    <a href="https://github.com/ancure-2004/herald-agent/actions"><img src="https://img.shields.io/github/actions/workflow/status/ancure-2004/herald-agent/ci.yml?style=for-the-badge&label=CI" alt="CI" /></a>
+  </p>
 
-- [Quickstart Guide](docs/guides/quickstart.md)
-- [Long-Term Vision](docs/vision.md)
-- [Code of Conduct](CODE_OF_CONDUCT.md)
-- [Security Policy](SECURITY.md)
-- [License](LICENSE)
+  <p>
+    <a href="#quick-setup">Quick Setup</a> ·
+    <a href="#why-herald--vision">Vision</a> ·
+    <a href="#screenshots">Screenshots</a> ·
+    <a href="#how-it-works">Workflows</a> ·
+    <a href="#herald-cli-mcp--safety">CLI & MCP</a> ·
+    <a href="#project-structure">Architecture</a> ·
+    <a href="#contributing--license">Contributing</a>
+  </p>
+</div>
 
----
-
-## Demo Video
-
-> **Placeholder:** A 2-minute walkthrough demo video showing a full **Discovery Run**, **Demo Build** generation, and **Outbox** approval flow is coming soon.
-
----
-
-## Screenshots
-
-> Screenshot assets are captured during UI verification passes (`tests/ui_pass/screens/`). Add or update images in `tests/ui_pass/screens/` and link them here:
-
-| View | Preview |
-| :--- | :--- |
-| Executive Dashboard | `tests/ui_pass/screens/dashboard.png` *(coming soon)* |
-| Discovery Console | `tests/ui_pass/screens/discovery.png` *(coming soon)* |
-| Demo Factory & Walkthrough | `tests/ui_pass/screens/demo-factory.png` *(coming soon)* |
-| Outreach Outbox | `tests/ui_pass/screens/outbox.png` *(coming soon)* |
+<!-- Paste Product Launch Demo Video URL here (GitHub drag-and-drop asset link) -->
+> **Product Launch Demo:** *Video coming soon - paste GitHub release/launch video link here.*
 
 ---
 
-## Key Workflows
+## Why Herald & Vision
 
-### 1. Discovery (`Discovery Run`)
-- Single-flight **Target-Seeking Loop** searches target localities and categories across waterfall providers (Google Places, OpenStreetMap Overpass, local cache).
-- **Stage 1 Verification** performs deterministic, zero-AI checks on category, locality, WhatsApp-capable mobile number, and website reachability.
-- **Stage 2 AI Verification** resolves ambiguous **Lead**s into either **Verified Ready** or **Rejected**, leaving zero human quarantine.
-- Protected by a cross-process lock on the `runs` table (concurrent triggers receive HTTP `409 Conflict`).
+Local service businesses lose high-intent customers every day because they have no working website. Herald turns that entire prospecting-to-demo-to-outreach loop into a **local-first, deterministic, human-in-the-loop operations engine** that runs on your own machine with your own keys.
 
-### 2. Demo Build
-- Generates tailored website preview templates for **Verified Ready** **Lead**s.
-- Records sequential (1-by-1) mobile walkthrough videos with Playwright and FFmpeg so assets stay glitch-free.
-- Preview across mobile, tablet, and desktop viewport shells in the UI.
+Our long-term vision ([docs/vision.md](docs/vision.md)) is a **zero-lock-in autonomous growth cockpit**:
+- **Local-first by default:** SQLite persistence, local Playwright + FFmpeg video rendering, and BYOK / local CLI AI (`agy`, Gemini, Groq) with zero mandatory cloud SaaS.
+- **Proof before pitch:** Every prospect gets 3 tailored live demo themes + a 9:16 mobile walkthrough video before a single message is queued.
+- **Human-in-the-loop safety:** Database-persisted Dry Mode, per-channel daily caps, Do-Not-Contact (DNC) guards, and 1-tap approval in the UI, Slack, or Ask & Do AI.
 
-### 3. Outreach (`Outbox`)
-- Database-persisted **Dry Mode** prevents accidental live sends even across restarts.
-- Daily channel limits enforced for WhatsApp, Instagram, and Email (`backend/app/safety.py`).
-- **Do-Not-Contact (DNC)** guard immediately flips `do_not_contact = True` and purges pending **Outbox** items on stop/opt-out intent.
-- Idempotent delivery keys (`lead_id + channel + stage_or_step`) prevent duplicate messages.
-
-### 4. CLI, Slack & MCP
-- **CLI**: Drive discovery, demo builds, and outreach queues directly from the terminal.
-- **Slack Notification Channel**: Pluggable Socket Mode integration sends outreach approval requests and reply alerts for 1-tap human-in-the-loop control.
-- **MCP v2.0.0 Server** (`backend/mcp_server.py`): Exposes 11 tools to external AI agents (Claude Desktop, Cursor, AGY) for managing **Lead**s, drafting outreach, and triggering runs.
+| Capability | What it gives you |
+| --- | --- |
+| **Waterfall Discovery** | Single-flight target-seeking loop across Google Places, OpenStreetMap Overpass, and local cache with Stage 1 deterministic + Stage 2 AI verification. |
+| **Demo Factory** | Generates tailored `/modern`, `/premium`, and `/warm` previews, verifies HTTP 200 routes, and records 1-by-1 Playwright 9:16 MP4 walkthroughs. |
+| **Outreach & Safety** | Idempotent delivery keys (`lead_id + channel + stage`), persistent Dry Mode, daily channel limits, and instant DNC purge on opt-out. |
+| **Ask & Do AI + MCP** | Natural-language CRM assistant in the UI plus an 11-tool `stdio` MCP v2.0.0 server (`backend/mcp_server.py`) for external AI agents. |
 
 ---
 
-## Project Structure
+## Quick Setup
 
-```
-herald-agent/
-├── backend/
-│   ├── app/
-│   │   ├── api/             # REST API routers & endpoint definitions
-│   │   ├── autopilot/       # Discovery, verification, and recording engines
-│   │   ├── controllers/     # Business logic controllers
-│   │   ├── models/          # SQLAlchemy database entities
-│   │   ├── repositories/    # Data access layer
-│   │   ├── schemas/         # Pydantic validation schemas
-│   │   ├── services/        # Pipeline, RAG, agent tools, and safety services
-│   │   └── safety.py        # Daily limits, DNC guard, and safety invariants
-│   ├── tests/               # Backend unit & integration tests
-│   └── mcp_server.py        # Model Context Protocol (MCP v2.0.0) server
-├── frontend/
-│   ├── src/
-│   │   ├── app/             # Next.js App Router layout & views
-│   │   ├── components/      # Reusable UI components & modals
-│   │   ├── context/         # State & real-time telemetry providers
-│   │   └── features/        # Dashboard, Discovery, Inbox, and Settings views
-│   ├── package.json
-│   └── tailwind.config.ts
-├── docs/
-│   ├── adr/                 # Architecture Decision Records
-│   ├── guides/              # Quickstart, backend, and frontend guides
-│   ├── specs/               # Epic & feature specifications
-│   └── vision.md            # Long-term Herald Agent roadmap
-├── tests/                   # Unified backend, E2E, and UI test suites
-├── start.sh                 # One-command backend + frontend launcher
-├── CODE_OF_CONDUCT.md       # Contributor Covenant Code of Conduct
-├── SECURITY.md              # Vulnerability reporting policy
-├── LICENSE                  # MIT License
-└── README.md
-```
+### Option 1: Docker Compose (Recommended)
 
----
-
-## Quickstart
-
-See the full step-by-step guide in [docs/guides/quickstart.md](docs/guides/quickstart.md).
-
-### Prerequisites
-- Node.js 18+ (Node 20+ recommended)
-- Python 3.10+ (Python 3.12+ recommended)
-
-### One-Command Launch
-```bash
-git clone https://github.com/ancure-2004/herald-agent.git
-cd herald-agent
-chmod +x start.sh
-./start.sh
-```
-
-- **Frontend Application**: `http://localhost:3000`
-- **Backend API**: `http://localhost:8000`
-- **Interactive API Docs (Swagger)**: `http://localhost:8000/docs`
-
-### Docker Quickstart
-Run the full backend and frontend stack in one command with Docker Compose:
 ```bash
 git clone https://github.com/ancure-2004/herald-agent.git
 cd herald-agent
@@ -132,23 +60,31 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-To also start the optional SearXNG research service:
+- **Frontend UI:** `http://localhost:3000`
+- **Backend API:** `http://localhost:8000`
+- **Swagger Docs:** `http://localhost:8000/docs`
+
+Optional SearXNG research profile:
 ```bash
 docker compose --profile research up -d --build
 ```
 
-Stop and clean up containers:
+### Option 2: Local One-Command Launch
+
+Requires **Node.js 20+** and **Python 3.14** (or 3.12+):
+
 ```bash
-docker compose down
+git clone https://github.com/ancure-2004/herald-agent.git
+cd herald-agent
+chmod +x start.sh
+./start.sh
 ```
 
-- **Frontend Application**: `http://localhost:3000`
-- **Backend API**: `http://localhost:8000`
-- **Interactive API Docs (Swagger)**: `http://localhost:8000/docs`
+<details>
+<summary>Manual local setup (separate terminals)</summary>
 
-### Manual Setup
 ```bash
-# Backend
+# 1. Backend
 cd backend
 python3 -m venv .venv
 source .venv/bin/activate
@@ -156,29 +92,108 @@ pip install -e ".[dev]"
 cp .env.example .env
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
-# Frontend (in a second terminal)
+# 2. Frontend (in a second terminal)
 cd frontend
 npm install
 cp .env.example .env.local
 npm run dev
 ```
 
+</details>
+
 ---
 
-## Testing & Quality
+## Full End-to-End Walkthrough
 
-```bash
-# Backend test suite
-cd backend && .venv/bin/python3 -m pytest -v
+<!-- Paste Full Walkthrough Video URL here (GitHub drag-and-drop asset link) -->
+> **Full App Walkthrough:** *Video coming soon - paste full end-to-end walkthrough link here.*
 
-# Frontend typecheck
-cd frontend && npx tsc --noEmit
+---
+
+## Screenshots
+
+| View | Preview |
+| --- | --- |
+| **Management Dashboard** | ![Management Dashboard](docs/assets/screenshots/management-dashboard.jpg) |
+| **Cockpit Overview** | ![Cockpit Overview](docs/assets/screenshots/cockpit-overview.jpg) |
+| **Kanban Pipeline (Hybrid Batches)** | ![Kanban Board](docs/assets/screenshots/kanban-board.png) |
+| **WhatsApp Inbox & AI Replies** | ![WhatsApp Inbox](docs/assets/screenshots/whatsapp-inbox.jpg) |
+| **Discovery Engine** | ![Discovery Engine](docs/assets/screenshots/discovery-engine.jpg) |
+| **Demo Factory** | ![Demo Factory](docs/assets/screenshots/demo-factory.jpg) |
+| **Outreach Automation & Walkthrough** | ![Outreach Automation](docs/assets/screenshots/outreach-automation.jpg) |
+| **Settings (MCP & AI Providers)** | ![Settings MCP](docs/assets/screenshots/settings-mcp.jpg) |
+
+---
+
+## How It Works
+
+### Autonomous Pipeline
+
+```mermaid
+flowchart LR
+  D["1. Discovery Engine<br/>(Google Places / OSM)"] --> V["2. Two-Stage Verification<br/>(Deterministic + AI)"]
+  V --> F["3. Demo Factory<br/>(3 Themes + HTTP 200 Audit)"]
+  F --> R["4. Playwright 9:16<br/>(MP4 Walkthrough)"]
+  R --> G["5. Safety Guards<br/>(Dry Mode + Daily Caps + DNC)"]
+  G --> O["6. Outreach & Inbox<br/>(WhatsApp + AI Replies + Calls)"]
+```
+
+### Multi-Interface Architecture
+
+```mermaid
+flowchart TB
+  UI["Next.js 16 UI<br/>(Management + Cockpit + Ask & Do AI)"] --> API["FastAPI Backend<br/>(SQLite + SSE Telemetry)"]
+  CLI["Herald CLI"] --> API
+  MCP["MCP v2.0.0 Server<br/>(11 Tools via stdio)"] --> API
+  SLACK["Slack Socket Mode<br/>(1-Tap Approvals)"] --> API
 ```
 
 ---
 
-## Community & License
+## Herald CLI, MCP & Safety
 
-- [Code of Conduct](CODE_OF_CONDUCT.md)
-- [Security Policy](SECURITY.md)
-- Licensed under the [MIT License](LICENSE).
+- **Herald CLI:** Drive discovery runs, demo builds, and outbox queues directly from the terminal.
+- **MCP v2.0.0 (`backend/mcp_server.py`):** Exposes 11 structured tools (`add_lead`, `bulk_add_leads`, `send_message`, and more) to Antigravity, Claude Code, and Cursor.
+- **Safety Invariants (`backend/app/safety.py`):**
+  - Cross-process single-flight lock on `runs` (concurrent triggers return `409 Conflict`).
+  - Database-persisted **Dry Mode** survives restarts so live messages never fire accidentally.
+  - **DNC Guard** immediately sets `do_not_contact = True` and purges pending outbox items on opt-out.
+
+---
+
+## Project Structure
+
+```text
+herald-agent/
+├── backend/
+│   ├── app/
+│   │   ├── api/             # REST routers & SSE telemetry
+│   │   ├── autopilot/       # Discovery, verification & Playwright recording
+│   │   ├── controllers/     # Business logic controllers
+│   │   ├── models/          # SQLAlchemy entities
+│   │   ├── repositories/    # Data access layer
+│   │   ├── schemas/         # Pydantic validation schemas
+│   │   ├── services/        # Pipeline, RAG, AI providers & safety
+│   │   └── safety.py        # Daily limits, DNC guard & invariants
+│   └── mcp_server.py        # MCP v2.0.0 stdio server
+├── frontend/
+│   └── src/
+│       ├── app/             # Next.js App Router views
+│       ├── components/      # Shared UI & modals
+│       └── features/        # Management, Cockpit, Inbox & Settings
+├── engines/                 # Next.js demo site template engine
+├── docker/                  # Backend & Frontend Dockerfiles
+├── docs/                    # Architecture, guides & vision
+├── tests/                   # Backend, E2E & UI verification suites
+├── docker-compose.yml       # Full-stack local container setup
+└── start.sh                 # One-command local launcher
+```
+
+---
+
+## Contributing & License
+
+- **Contributing:** Read [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, lint/typecheck rules, and PR guidelines.
+- **Quickstart & Vision:** See [docs/guides/quickstart.md](docs/guides/quickstart.md) and [docs/vision.md](docs/vision.md).
+- **Community & Security:** Follow [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and report vulnerabilities via [SECURITY.md](SECURITY.md).
+- **License:** Licensed under the [MIT License](LICENSE).
