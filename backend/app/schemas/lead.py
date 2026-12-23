@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from .call import CallOut
 from .common import BaseORMModel, BaseSchema
@@ -115,6 +115,30 @@ class LeadOut(BaseORMModel):
     fit_reasons: List[str]
     intent_score: int
     intent_reasons: List[str]
+
+    @field_validator("fit_reasons", "intent_reasons", mode="before")
+    @classmethod
+    def _coerce_reason_items(cls, value: Any) -> List[str]:
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            return [str(value)]
+        normalized: List[str] = []
+        for item in value:
+            if isinstance(item, str):
+                normalized.append(item)
+            elif isinstance(item, dict):
+                status = item.get("website_status")
+                url = item.get("url")
+                if status and url:
+                    normalized.append(f"{status}: {url}")
+                elif status:
+                    normalized.append(str(status))
+                else:
+                    normalized.append(", ".join(f"{k}={v}" for k, v in item.items()))
+            elif item is not None:
+                normalized.append(str(item))
+        return normalized
     next_action: Optional[str]
     next_action_due_at: Optional[datetime]
     do_not_contact: bool
