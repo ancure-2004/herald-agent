@@ -1,5 +1,9 @@
 <div align="center">
-  <img src="docs/assets/banner.svg" alt="Herald - Local-First Outreach &amp; Multi-Agent Operations Engine" width="100%" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-light.png" />
+    <img src="docs/assets/banner-light.png" alt="Herald - Local-First Outreach &amp; Multi-Agent Operations Engine" width="100%" />
+  </picture>
 
   <h3>Discover local businesses without a website, build tailored Demo Previews, and run human-approved outreach from your terminal or cockpit.</h3>
 
