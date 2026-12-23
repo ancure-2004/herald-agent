@@ -28,8 +28,7 @@ def test_readme_contains_required_release_sections():
     assert "## project structure" in lower
     assert "## quickstart" in lower
     assert "## workflows" in lower or "## key workflows" in lower
-    assert "demo video" in lower
-    assert "placeholder" in lower or "coming soon" in lower
+    assert "demo video" in lower or "github.com/user-attachments/assets/" in lower
 
     # Core workflows covered
     for term in ("discovery", "demo build", "outreach", "cli", "slack"):
