@@ -27,8 +27,7 @@
   </p>
 </div>
 
-<!-- Paste Product Launch Demo Video URL here (GitHub drag-and-drop asset link) -->
-> **Product Launch Demo:** *Video coming soon - paste GitHub launch video link here.*
+https://github.com/user-attachments/assets/ca37f268-ffc7-4607-a097-c49944bbde23
 
 ## What is Herald?
 
