@@ -40,7 +40,7 @@ export default function SharedFooter({ siteConfig, theme = 'modern' }: SharedFoo
             </Link>
 
             <p className="text-xs text-slate-400 font-normal leading-relaxed max-w-sm">
-              Led by {siteConfig.doctorName} ({siteConfig.qualifications}). Providing gentle, conservative dentistry in {siteConfig.area || ''}.
+              Led by {siteConfig.doctorName}{siteConfig.qualifications?.trim() ? ` (${siteConfig.qualifications.trim()})` : ''}. Providing gentle, conservative dentistry in {siteConfig.area || ''}.
             </p>
 
             <div className="flex flex-wrap items-center gap-2 pt-1">

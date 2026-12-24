@@ -37,7 +37,7 @@ export default function EditorialAestheticHero({ siteConfig }: { siteConfig: Pre
                 Precision Dental Care. <span className="gold-gradient-text">Restorative &amp; Family Health.</span>
               </h1>
               <p className="text-sm sm:text-base text-stone-600 font-normal leading-relaxed max-w-xl">
-                Conservative Restorations, Gentle Root Canal Therapy &amp; Patient-First Dental Care by {siteConfig.doctorName} ({siteConfig.qualifications || 'BDS'}) - {siteConfig.area || ''}&apos;s trusted clinic.
+                Conservative Restorations, Gentle Root Canal Therapy &amp; Patient-First Dental Care by {siteConfig.doctorName}{siteConfig.qualifications?.trim() ? ` (${siteConfig.qualifications.trim()})` : ''} - {siteConfig.area || ''}&apos;s trusted clinic.
               </p>
             </div>
 
@@ -67,7 +67,7 @@ export default function EditorialAestheticHero({ siteConfig }: { siteConfig: Pre
 
               <div className="text-[11px] text-stone-500 flex items-center gap-2">
                 <Award className="w-3.5 h-3.5 text-amber-600" />
-                <span>Led by {siteConfig.leadDoctor} ({siteConfig.qualifications})</span>
+                <span>Led by {siteConfig.leadDoctor}{siteConfig.qualifications?.trim() ? ` (${siteConfig.qualifications.trim()})` : ''}</span>
               </div>
             </div>
 

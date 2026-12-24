@@ -50,7 +50,7 @@ export default function FearFreeHero({ siteConfig }: { siteConfig: WarmViewModel
               </h1>
               <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto lg:mx-0 font-normal leading-relaxed">
                 {isPediatric ? 'Child-focused pediatric dentistry with gentle behavioral guidance and comfort. Led by ' : 'Patient-centered dental care focused on gentle techniques and comfort. Led by '}
-                <strong className="text-slate-900 font-semibold">{siteConfig.doctorName} ({siteConfig.qualifications})</strong> in {siteConfig.area || 'Delhi'}.
+                <strong className="text-slate-900 font-semibold">{siteConfig.doctorName}{siteConfig.qualifications?.trim() ? ` (${siteConfig.qualifications.trim()})` : ''}</strong> in {siteConfig.area || 'Delhi'}.
               </p>
             </div>
 
@@ -81,22 +81,24 @@ export default function FearFreeHero({ siteConfig }: { siteConfig: WarmViewModel
 
             {/* Verified Patient Trust Strip */}
             <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-6 text-slate-600 text-xs sm:text-sm">
-              <div className="flex items-center gap-2">
-                <div className="flex text-amber-400 gap-0.5">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
-                  ))}
+              {siteConfig.rating ? (
+                <div className="flex items-center gap-2">
+                  <div className="flex text-amber-400 gap-0.5">
+                    {[...Array(5)].map((_, i) => (
+                      <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
+                    ))}
+                  </div>
+                  <span className="font-bold text-plum-950">{siteConfig.rating} / 5.0 Rating</span>
+                  {siteConfig.reviewCount ? (
+                    <span className="text-slate-400">
+                      ({String(siteConfig.reviewCount).endsWith('+') ? siteConfig.reviewCount : `${siteConfig.reviewCount}+`} Google Reviews)
+                    </span>
+                  ) : null}
                 </div>
-                <span className="font-bold text-plum-950">{siteConfig.rating || '5.0'} / 5.0 Rating</span>
-                {siteConfig.reviewCount ? (
-                  <span className="text-slate-400">
-                    ({String(siteConfig.reviewCount).endsWith('+') ? siteConfig.reviewCount : `${siteConfig.reviewCount}+`} Google Reviews)
-                  </span>
-                ) : null}
-              </div>
-              <div className="h-4 w-px bg-slate-300 hidden sm:block" />
+              ) : null}
+              {siteConfig.rating ? <div className="h-4 w-px bg-slate-300 hidden sm:block" /> : null}
               <div className="flex items-center gap-1.5 text-slate-700">
-                <span className="font-bold text-plum-900">{siteConfig.experience || 'Experienced'}</span> Clinical Practice
+                <span className="font-bold text-plum-900">{siteConfig.experience || 'Dedicated'}</span> Clinical Practice
               </div>
             </div>
           </div>
@@ -133,15 +135,20 @@ export default function FearFreeHero({ siteConfig }: { siteConfig: WarmViewModel
                 <div className="p-5 bg-white space-y-3">
                   <div className="flex items-center justify-between text-xs pb-3 border-b border-rose-100">
                     <span className="text-slate-500 font-medium">Lead Practitioner:</span>
-                    <span className="font-bold text-plum-950">{siteConfig.doctorName} ({siteConfig.qualifications || 'BDS'})</span>
+                    <span className="font-bold text-plum-950">
+                      {siteConfig.doctorName}
+                      {siteConfig.qualifications?.trim() ? ` (${siteConfig.qualifications.trim()})` : ''}
+                    </span>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3 text-center">
                     <div className="p-2.5 rounded-xl bg-rose-50/70 border border-rose-100">
                       <span className="block text-base font-bold text-plum-950">
-                        {siteConfig.reviewCount ? (String(siteConfig.reviewCount).endsWith('+') ? siteConfig.reviewCount : `${siteConfig.reviewCount}+`) : 'Verified'}
+                        {siteConfig.reviewCount ? (String(siteConfig.reviewCount).endsWith('+') ? siteConfig.reviewCount : `${siteConfig.reviewCount}+`) : (siteConfig.rating ? `${siteConfig.rating} ★` : 'Gentle Care')}
                       </span>
-                      <span className="text-[11px] text-slate-500 font-medium">{siteConfig.rating || '5.0'} / 5.0 Rating</span>
+                      <span className="text-[11px] text-slate-500 font-medium">
+                        {siteConfig.rating ? `${siteConfig.rating} / 5.0 Rating` : 'Patient-First Practice'}
+                      </span>
                     </div>
                     <div className="p-2.5 rounded-xl bg-purple-50/70 border border-purple-100">
                       <span className="block text-base font-bold text-plum-950">

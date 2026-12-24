@@ -54,7 +54,8 @@ export default function StudioEditorialHero({ siteConfig }: { siteConfig: Modern
                 {isPediatric
                   ? `Specialized pediatric dental care and gentle preventive treatments in ${siteConfig.area || 'your area'}, led by `
                   : `Personalized aesthetic dentistry and gentle restorative care in ${siteConfig.area || 'your area'}, led by `}
-                <strong className="font-semibold text-slate-900">{siteConfig.leadDoctor}</strong> ({siteConfig.qualifications}).
+                <strong className="font-semibold text-slate-900">{siteConfig.leadDoctor}</strong>
+                {siteConfig.qualifications?.trim() ? ` (${siteConfig.qualifications.trim()})` : ""}.
               </p>
             </div>
 
@@ -186,19 +187,21 @@ export default function StudioEditorialHero({ siteConfig }: { siteConfig: Modern
                 </div>
               </div>
 
-              {/* Floating Pill: Verified Google 5-Star Rating (Top Right) */}
-              <div className="absolute -top-4 -right-3 sm:-right-4 bg-white/95 backdrop-blur-md border border-gold-400/50 shadow-luxury p-2.5 sm:p-3 rounded-2xl flex items-center gap-2.5 z-20">
-                <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-500 font-bold">
-                  <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-1">
-                    <span className="text-xs font-serif font-bold text-charcoal-950">{siteConfig.rating || '5.0'} Rating</span>
-                    <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+              {/* Floating Pill: Verified Google Rating (Top Right) - only when real rating exists */}
+              {siteConfig.rating ? (
+                <div className="absolute -top-4 -right-3 sm:-right-4 bg-white/95 backdrop-blur-md border border-gold-400/50 shadow-luxury p-2.5 sm:p-3 rounded-2xl flex items-center gap-2.5 z-20">
+                  <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-500 font-bold">
+                    <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
                   </div>
-                  <div className="text-[10px] text-slate-500 font-semibold">{siteConfig.reviewCount ? `${siteConfig.reviewCount} Reviews` : 'Google Verified'}</div>
+                  <div>
+                    <div className="flex items-center gap-1">
+                      <span className="text-xs font-serif font-bold text-charcoal-950">{siteConfig.rating} Rating</span>
+                      <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                    </div>
+                    <div className="text-[10px] text-slate-500 font-semibold">{siteConfig.reviewCount ? `${siteConfig.reviewCount} Reviews` : "Patient Rated"}</div>
+                  </div>
                 </div>
-              </div>
+              ) : null}
 
             </div>
           </div>
