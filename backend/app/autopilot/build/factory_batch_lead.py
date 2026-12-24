@@ -228,6 +228,11 @@ def process_staged_leads(
             pkg.status = "video_pending"
 
         db.commit()
+        try:
+            from app.autopilot.adapters.clinic_engine import ClinicEngineAdapter
+            ClinicEngineAdapter().save_clinic_dossier(lead.slug, payload)
+        except Exception as _eng_exc:
+            logger.warning(f"[BUILD] Failed to write dossier to DENTAL_ENGINE_DIR for '{lead.slug}': {_eng_exc}")
         broadcast_sse("lead_updated", {"lead_id": lead.id, "status": lead.status, "pkg_status": "video_pending"})
         built_lead_objects.append(lead)
         emit(f"[BUILD] ✓ Scaffolding & gate passed for lead #{lead.id}: '{lead.name}'")

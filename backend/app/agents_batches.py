@@ -58,6 +58,23 @@ def _clean_clinic_name(raw: Optional[str]) -> str:
     return name or "your clinic"
 
 
+def _resolve_short_code(full_slug: str) -> str:
+    """Maps a full clinic slug to its short /d/<code> if present in DENTAL_ENGINE_DIR/data/short-slugs.json."""
+    try:
+        import json as _json
+        from .autopilot import DENTAL_ENGINE_DIR
+        short_file = DENTAL_ENGINE_DIR / "data" / "short-slugs.json"
+        if short_file.exists():
+            data = _json.loads(short_file.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                for code, slug in data.items():
+                    if slug == full_slug:
+                        return str(code)
+    except Exception:
+        pass
+    return full_slug
+
+
 def _normalize_url(raw: Optional[str], base_url: str, fallback_path: str) -> str:
     """Ensures outreach links are always full absolute URLs (never bare /demo/...)."""
     base = base_url.rstrip("/")
@@ -74,8 +91,8 @@ def build_pitch_messages(lead: Lead, pkg: Optional[Package], base_url: str = "ht
     clinic = _clean_clinic_name(lead.name)
     loc = lead.locality or lead.city or "Delhi NCR"
 
-    links = (pkg.asset_links if pkg and pkg.asset_links else {}) or {}
-    choice_url = _normalize_url(links.get("choice_page"), base_url, f"/demo/{lead.slug}")
+    short_code = _resolve_short_code(lead.slug)
+    choice_url = f"{base_url.rstrip('/')}/d/{short_code}"
 
     wa_msg1 = (
         f"Namaste {doc} Ji,\n\n"
