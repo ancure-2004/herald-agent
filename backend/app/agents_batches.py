@@ -79,22 +79,23 @@ def build_pitch_messages(lead: Lead, pkg: Optional[Package], base_url: str = "ht
 
     wa_msg1 = (
         f"Namaste {doc} Ji,\n\n"
-        f"Google par *{clinic}* ({loc}) dekha - patients ka feedback kaafi strong hai, "
-        f"lekin clinic ki apni dedicated website nahi dikhi.\n\n"
-        f"Isliye maine aapke clinic ke liye 3 custom mobile website designs ready kiye hain "
-        f"(30-sec mobile preview video upar bhej raha hoon)."
+        f"Google par *{clinic}* ({loc}) dekha - patients ka feedback kaafi achha hai, "
+        f"lekin clinic ki apni website nahi mili.\n\n"
+        f"Maine aapke clinic ke liye 3 custom mobile website designs banaye hain "
+        f"(chhota sa video preview upar bhej raha hoon)."
     )
     wa_msg2 = (
-        f"Aap apne phone par teeno live designs yahan switch karke dekh sakte hain:\n"
+        f"Teeno designs aap apne phone par yahan khol kar dekh sakte hain:\n"
         f"{choice_url}\n\n"
-        f"Koi pressure nahi hai - agar inmein se koi design pasand aaye toh bas *1, 2, ya 3* reply kar dijiyega, main details share kar dunga."
+        f"Dekh kar batayiyega aapko kaunsa design sabse achha laga? "
+        f"Agar kuch change karwana ho toh woh bhi kar dunga."
     )
     ig_dm_invite = (
-        f"Namaste {doc} Ji\n\n"
-        f"Google par {clinic} ({loc}) dekha - feedback kaafi strong hai! "
-        f"Maine aapke clinic ke liye 3 custom mobile website designs tayyar kiye hain.\n\n"
-        f"Live preview yahan dekhein:\n{choice_url}\n\n"
-        f"Pasand aaye toh bas 1, 2, ya 3 reply kar dijiyega."
+        f"Namaste {doc} Ji,\n\n"
+        f"Google par {clinic} ({loc}) dekha - patients ka feedback kaafi achha hai. "
+        f"Maine aapke clinic ke liye 3 custom mobile website designs banaye hain.\n\n"
+        f"Yahan dekh sakte hain:\n{choice_url}\n\n"
+        f"Dekh kar batayiyega aapko kaunsa sabse achha laga?"
     )
     ig_reply_caption = wa_msg2
     email_subject = f"3 Custom Mobile Website Previews for {clinic} ({loc})"
