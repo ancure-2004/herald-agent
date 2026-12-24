@@ -228,6 +228,12 @@ function defaultServices(): ServicesFile {
         description: 'Gentle removal of teeth that cannot be saved, with careful aftercare guidance.',
         painScore: 'Painless with Local Numbing',
       },
+      {
+        id: 'crowns-bridges',
+        title: 'Crowns & Bridges',
+        category: 'Restorative',
+        description: 'Protective caps and fixed bridges to restore strength, chewing comfort, and natural tooth appearance.',
+      },
     ],
   };
 }
@@ -251,6 +257,24 @@ function defaultFaqs(clinic: Clinic): FaqsFile {
         answer:
           'Most procedures are performed under local anaesthesia. Tell your dentist about any anxiety so they can plan your visit at a comfortable pace.',
       },
+      {
+        category: 'Hygiene & Safety',
+        question: 'How are dental instruments sterilized?',
+        answer:
+          'All reusable instruments are cleaned and autoclaved between patients following standard clinical hygiene protocols.',
+      },
+      {
+        category: 'First Visit',
+        question: 'What should I expect during my first consultation?',
+        answer:
+          'Your dentist will examine your teeth and gums, listen to your concerns, and explain your treatment options clearly before starting anything.',
+      },
+      {
+        category: 'Emergency Care',
+        question: 'Can I visit for urgent tooth pain or swelling?',
+        answer:
+          'Yes, please call or WhatsApp the clinic directly so we can guide you on the earliest available consultation slot.',
+      },
     ],
   };
 }
@@ -268,12 +292,22 @@ function defaultTemplates(clinic: Clinic): Record<TemplateType, AnyRecord> {
       alignerJourney: [],
     },
     premium: {
-      sanctuaryTitle: `${clinic.area} Dental Care`,
+      sanctuaryTitle: clinic.area || 'Your Neighborhood',
       sanctuaryFeatures: [
         {
           title: 'Calm Treatment Rooms',
           description: 'Unhurried appointments in a comfortable, private treatment space.',
           icon: '✨',
+        },
+        {
+          title: 'Strict Hygiene & Sterilization',
+          description: 'Clean, sterilized instruments prepared fresh for every patient visit.',
+          icon: '🛡️',
+        },
+        {
+          title: 'Clear Step-by-Step Guidance',
+          description: 'Honest explanations of your options and expected timelines before any treatment.',
+          icon: '📋',
         },
       ],
     },
@@ -296,6 +330,12 @@ function defaultTemplates(clinic: Clinic): Record<TemplateType, AnyRecord> {
           title: 'Careful Treatment',
           description: 'Treatment proceeds at your pace with frequent check-ins.',
           duration: 'Varies by procedure',
+        },
+        {
+          step: '04',
+          title: 'Aftercare & Follow-Up',
+          description: 'Simple home-care instructions and follow-up support whenever you need it.',
+          duration: 'Ongoing',
         },
       ],
       dentureComparison: [],

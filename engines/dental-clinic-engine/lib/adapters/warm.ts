@@ -378,7 +378,7 @@ export function adaptToWarm(
 
   const dentureComparison = (templateConfig.dentureComparison && templateConfig.dentureComparison.length > 0)
     ? templateConfig.dentureComparison
-    : defaultDentureComparison;
+    : [];
 
   const mappedServices = services.services.map((s) => ({
     ...s,

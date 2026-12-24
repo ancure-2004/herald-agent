@@ -36,7 +36,7 @@ export default function DoctorProfile({ siteConfig }: { siteConfig: WarmViewMode
                     <GraduationCap className="w-5 h-5 text-rose-300 shrink-0" />
                     <div>
                       <p className="text-xs font-bold text-white">Professional Dental Surgeon</p>
-                      <p className="text-[11px] text-rose-200">{siteConfig.qualifications || 'BDS'} - Clinical Training</p>
+                      <p className="text-[11px] text-rose-200">{siteConfig.qualifications?.trim() ? `${siteConfig.qualifications.trim()} - Clinical Training` : 'Dental Clinical Practice'}</p>
                     </div>
                   </div>
 
