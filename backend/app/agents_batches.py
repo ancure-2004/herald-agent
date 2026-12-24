@@ -62,6 +62,7 @@ def _resolve_short_code(full_slug: str) -> str:
     """Maps a full clinic slug to its short /d/<code> if present in DENTAL_ENGINE_DIR/data/short-slugs.json."""
     try:
         import json as _json
+
         from .autopilot import DENTAL_ENGINE_DIR
         short_file = DENTAL_ENGINE_DIR / "data" / "short-slugs.json"
         if short_file.exists():
