@@ -1,5 +1,18 @@
 import { DemoRun, RunStatus } from "../types";
 
+const DEMO_ENGINE_BASE_URL = (
+  process.env.NEXT_PUBLIC_DEMO_ENGINE_URL || "http://localhost:3001"
+).replace(/\/+$/, "");
+
+function normalizeDemoUrl(raw: string | undefined, fallbackPath: string): string {
+  if (!raw) return `${DEMO_ENGINE_BASE_URL}${fallbackPath}`;
+  if (raw.startsWith("/")) return `${DEMO_ENGINE_BASE_URL}${raw}`;
+  if (/^https?:\/\/(localhost|127\.0\.0\.1):3000(\/|$)/.test(raw)) {
+    return raw.replace(/^https?:\/\/(localhost|127\.0\.0\.1):3000/, DEMO_ENGINE_BASE_URL);
+  }
+  return raw;
+}
+
 function isLeadLost(lead: Record<string, unknown> | null | undefined): boolean {
   if (!lead) return false;
   if (lead.is_lost) return true;
@@ -42,70 +55,80 @@ export function mapPackagesToDemoRuns(leads: Array<Record<string, unknown>>): De
     const leadSlug = lead.slug ? String(lead.slug) : undefined;
 
     if (packages.length === 0) {
-      if (lead.status === "BUILDING" || lead.status === "RECORDING" || lead.status === "BUILD_FAILED") {
-        const fallbackStatus: RunStatus =
-          lead.status === "RECORDING"
-            ? "RECORDING"
-            : lead.status === "BUILD_FAILED"
-            ? "FAILED"
-            : "BUILDING";
-        runs.push({
-          id: `run-lead-${lead.id}`,
-          batchId: leadBatchId,
-          clinic: {
-            id: String(lead.id),
-            name: leadName,
-            city: leadCity,
-            state: "Delhi",
-            phone: leadPhone,
-            website: leadSlug,
-            leadScore: Number(lead.fit_score) || 95,
+      const isActiveOrFailed =
+        lead.status === "BUILDING" || lead.status === "RECORDING" || lead.status === "BUILD_FAILED";
+      const fallbackStatus: RunStatus = !isActiveOrFailed
+        ? "QUEUED"
+        : lead.status === "RECORDING"
+        ? "RECORDING"
+        : lead.status === "BUILD_FAILED"
+        ? "FAILED"
+        : "BUILDING";
+      const slugOrId = String(lead.slug || lead.id);
+      runs.push({
+        id: `run-lead-${lead.id}`,
+        batchId: leadBatchId,
+        clinic: {
+          id: String(lead.id),
+          name: leadName,
+          city: leadCity,
+          state: "Delhi",
+          phone: leadPhone,
+          website: leadSlug,
+          leadScore: Number(lead.fit_score) || 95,
+        },
+        templateId: "clinical-modern",
+        status: fallbackStatus,
+        versionTag: `v1.0.${lead.id}`,
+        triggeredBy: {
+          type: "autopilot_trigger",
+          authorName: "Demo Factory Autopilot",
+        },
+        createdAt: new Date().toISOString(),
+        startedAt: isActiveOrFailed ? new Date().toISOString() : undefined,
+        totalDurationMs: isActiveOrFailed ? 4200 : 0,
+        stages: [
+          {
+            id: "s1",
+            name: isActiveOrFailed ? "Scaffold Next.js Payload" : "Queued for Demo Build",
+            key: "scaffold",
+            status: isActiveOrFailed ? fallbackStatus : "QUEUED",
           },
-          templateId: "clinical-modern",
-          status: fallbackStatus,
-          versionTag: `v1.0.${lead.id}`,
-          triggeredBy: {
-            type: "autopilot_trigger",
-            authorName: "Demo Factory Autopilot",
+        ],
+        logs: [
+          {
+            id: `log-lead-${lead.id}-${isActiveOrFailed ? "init" : "queued"}`,
+            timestamp: new Date().toLocaleTimeString(),
+            deltaMs: isActiveOrFailed ? 50 : 0,
+            level: fallbackStatus === "FAILED" ? "ERROR" : "INFO",
+            stream: fallbackStatus === "FAILED" ? "stderr" : isActiveOrFailed ? "stdout" : "system",
+            message: !isActiveOrFailed
+              ? "Not built yet - will be generated when you click Launch Demo Batch."
+              : fallbackStatus === "FAILED"
+              ? buildError || "Build failed during scaffolding"
+              : `Scaffolding & compiling demo assets for ${lead.name}...`,
           },
-          createdAt: new Date().toISOString(),
-          startedAt: new Date().toISOString(),
-          totalDurationMs: 4200,
-          stages: [
-            { id: "s1", name: "Scaffold Next.js Payload", key: "scaffold", status: "BUILDING" },
-          ],
-          logs: [
-            {
-              id: `log-lead-${lead.id}-init`,
-              timestamp: new Date().toLocaleTimeString(),
-              deltaMs: 50,
-              level: fallbackStatus === "FAILED" ? "ERROR" : "INFO",
-              stream: fallbackStatus === "FAILED" ? "stderr" : "stdout",
-              message:
-                fallbackStatus === "FAILED"
-                  ? buildError || "Build failed during scaffolding"
-                  : `Scaffolding & compiling demo assets for ${lead.name}...`,
-            },
-          ],
-          preview: {
-            ephemeralUrl: `http://localhost:3001/modern/${lead.slug || lead.id}`,
-            choiceUrl: `http://localhost:3001/demo/${lead.slug || lead.id}`,
-            modernUrl: `http://localhost:3001/modern/${lead.slug || lead.id}`,
-            premiumUrl: `http://localhost:3001/premium/${lead.slug || lead.id}`,
-            warmUrl: `http://localhost:3001/warm/${lead.slug || lead.id}`,
-            videoFilePath: "",
-            expiresAt: new Date(Date.now() + 86400000).toISOString(),
-            isPermanent: false,
-            sslVerified: true,
-            lighthouseScore: {
-              performance: 98,
-              accessibility: 100,
-              bestPractices: 96,
-              seo: 100,
-            },
-          },
-        });
-      }
+        ],
+        preview: isActiveOrFailed
+          ? {
+              ephemeralUrl: normalizeDemoUrl(undefined, `/modern/${slugOrId}`),
+              choiceUrl: normalizeDemoUrl(undefined, `/demo/${slugOrId}`),
+              modernUrl: normalizeDemoUrl(undefined, `/modern/${slugOrId}`),
+              premiumUrl: normalizeDemoUrl(undefined, `/premium/${slugOrId}`),
+              warmUrl: normalizeDemoUrl(undefined, `/warm/${slugOrId}`),
+              videoFilePath: "",
+              expiresAt: new Date(Date.now() + 86400000).toISOString(),
+              isPermanent: false,
+              sslVerified: true,
+              lighthouseScore: {
+                performance: 98,
+                accessibility: 100,
+                bestPractices: 96,
+                seo: 100,
+              },
+            }
+          : undefined,
+      });
       continue;
     }
 
@@ -113,10 +136,11 @@ export function mapPackagesToDemoRuns(leads: Array<Record<string, unknown>>): De
       const links = (pkg.asset_links && typeof pkg.asset_links === "object"
         ? pkg.asset_links
         : {}) as Record<string, string | undefined>;
-      const modernUrl = links.modern || `http://localhost:3001/modern/${lead.slug || lead.id}`;
-      const choiceUrl = links.choice_page || `http://localhost:3001/demo/${lead.slug || lead.id}`;
-      const premiumUrl = links.premium || `http://localhost:3001/premium/${lead.slug || lead.id}`;
-      const warmUrl = links.warm || `http://localhost:3001/warm/${lead.slug || lead.id}`;
+      const slugOrId = String(lead.slug || lead.id);
+      const modernUrl = normalizeDemoUrl(links.modern, `/modern/${slugOrId}`);
+      const choiceUrl = normalizeDemoUrl(links.choice_page, `/demo/${slugOrId}`);
+      const premiumUrl = normalizeDemoUrl(links.premium, `/premium/${slugOrId}`);
+      const warmUrl = normalizeDemoUrl(links.warm, `/warm/${slugOrId}`);
       const videoPath = String(pkg.video_file_path || "");
 
       const isRecording =

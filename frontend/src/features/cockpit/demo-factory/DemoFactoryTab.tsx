@@ -99,7 +99,8 @@ export const DemoFactoryTab: React.FC = () => {
         setRuns(mapped);
 
         // Compute dynamic KPIs with clamped pass rate (Math.min(100, ...))
-        const total = cockpitState?.metrics?.demosBuilt || mapped.length;
+        const builtRuns = mapped.filter((r) => r.status !== "QUEUED");
+        const total = cockpitState?.metrics?.demosBuilt || builtRuns.length;
         const ready = mapped.filter((r) => r.status === "READY").length;
         const building = mapped.filter(
           (r) => r.status === "BUILDING" || r.status === "RECORDING" || r.status === "DEPLOYING"
@@ -329,11 +330,16 @@ export const DemoFactoryTab: React.FC = () => {
     ? "Verifying Links..."
     : "Processing...";
 
-  const readyRunsCount = runs.filter((r) => r.status === "READY").length;
-  const buildingRunsCount = runs.filter(
+  const batchScopedRuns = useMemo(
+    () => (selectedBatchId === "ALL" ? runs : runs.filter((r) => r.batchId === selectedBatchId)),
+    [runs, selectedBatchId]
+  );
+  const queuedRunsCount = batchScopedRuns.filter((r) => r.status === "QUEUED").length;
+  const readyRunsCount = batchScopedRuns.filter((r) => r.status === "READY").length;
+  const buildingRunsCount = batchScopedRuns.filter(
     (r) => r.status === "BUILDING" || r.status === "RECORDING" || r.status === "DEPLOYING"
   ).length;
-  const failedRunsCount = runs.filter((r) => r.status === "FAILED").length;
+  const failedRunsCount = batchScopedRuns.filter((r) => r.status === "FAILED").length;
   const passRateNum = parseInt(kpiMetrics.passRate.replace("%", ""), 10) || 100;
   const recordedVideosCount = runs.filter((r) => Boolean(r.preview?.videoFilePath)).length;
   const activeStageHint = useMemo<1 | 2 | 3 | 4 | 5 | null>(() => {
@@ -366,6 +372,7 @@ export const DemoFactoryTab: React.FC = () => {
       {/* 3. Bottom Row: Unified Action Toolbar & High-Density Demo Runs Table */}
       <DemoFactoryToolbar
         runs={runs} filter={filter} setFilter={setFilter}
+        batchScopedCount={batchScopedRuns.length} queuedRunsCount={queuedRunsCount}
         buildingRunsCount={buildingRunsCount} readyRunsCount={readyRunsCount} failedRunsCount={failedRunsCount}
         selectedBatchId={selectedBatchId} setSelectedBatchId={setSelectedBatchId} batchLoading={batchLoading}
         batchMeta={batchMeta} rebalancing={rebalancing} handleRebalance={handleRebalance}

@@ -141,10 +141,14 @@ export const RunMatrixTable: React.FC<RunMatrixTableProps> = ({
 
                 {/* Duration Live Stopwatch */}
                 <td className="px-3 py-3 font-mono text-[11px] text-slate-700 dark:text-zinc-300 tabular-nums whitespace-nowrap">
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-3 h-3 text-slate-400" />
-                    {seconds}s
-                  </span>
+                  {run.status === "QUEUED" ? (
+                    <span className="text-slate-400">-</span>
+                  ) : (
+                    <span className="flex items-center gap-1">
+                      <Clock className="w-3 h-3 text-slate-400" />
+                      {seconds}s
+                    </span>
+                  )}
                 </td>
 
                 {/* Preview Link */}
@@ -156,7 +160,9 @@ export const RunMatrixTable: React.FC<RunMatrixTableProps> = ({
                       onOpenDrawer={() => onOpenPreview(run)}
                     />
                   ) : (
-                    <span className="text-[10px] text-slate-400 font-mono">None</span>
+                    <span className="text-[11px] text-slate-400 font-mono">
+                      {run.status === "QUEUED" ? "Not built yet" : "None"}
+                    </span>
                   )}
                 </td>
 
