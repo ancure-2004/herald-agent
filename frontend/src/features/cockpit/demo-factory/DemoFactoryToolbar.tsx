@@ -95,6 +95,8 @@ interface DemoFactoryToolbarProps {
   runs: DemoRun[];
   filter: RunStatus | "ALL";
   setFilter: (f: RunStatus | "ALL") => void;
+  batchScopedCount: number;
+  queuedRunsCount: number;
   buildingRunsCount: number;
   readyRunsCount: number;
   failedRunsCount: number;
@@ -121,6 +123,8 @@ export const DemoFactoryToolbar: React.FC<DemoFactoryToolbarProps> = ({
   runs,
   filter,
   setFilter,
+  batchScopedCount,
+  queuedRunsCount,
   buildingRunsCount,
   readyRunsCount,
   failedRunsCount,
@@ -153,7 +157,20 @@ export const DemoFactoryToolbar: React.FC<DemoFactoryToolbarProps> = ({
             : "text-slate-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
         }`}
       >
-        All Runs ({runs.length})
+        All Runs ({batchScopedCount})
+      </button>
+
+      <button
+        type="button"
+        onClick={() => setFilter("QUEUED")}
+        className={`px-3 py-1.5 rounded-lg font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
+          filter === "QUEUED"
+            ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-950 font-semibold shadow-xs"
+            : "text-slate-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+        }`}
+      >
+        <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+        <span>Queued ({queuedRunsCount})</span>
       </button>
 
       <button
@@ -212,11 +229,12 @@ export const DemoFactoryToolbar: React.FC<DemoFactoryToolbarProps> = ({
               return true;
             })
             ?.map((b) => {
-              const stagedCount = b.stage_counts?.staged ?? 0;
-              const builtCount = runs.filter((r) => r.batchId === b.batch_id).length;
+              const batchRuns = runs.filter((r) => r.batchId === b.batch_id);
+              const queuedCount = batchRuns.filter((r) => r.status === "QUEUED").length || (b.stage_counts?.staged ?? 0);
+              const builtCount = batchRuns.filter((r) => r.status !== "QUEUED").length;
               return {
                 value: b.batch_id,
-                label: `${b.batch_id} (${stagedCount} staged · ${builtCount} built)`,
+                label: `${b.batch_id} (${queuedCount} queued · ${builtCount} built)`,
               };
             }) || []),
         ]}

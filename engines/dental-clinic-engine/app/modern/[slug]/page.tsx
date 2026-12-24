@@ -1,9 +1,19 @@
+import type { Metadata } from "next";
 import { getClinic, getAllClinicSlugs } from '@/lib/get-clinic';
 import ViewTracker from '@/components/ViewTracker';
 export const dynamicParams = true;
 export async function generateStaticParams() {
   const slugs = await getAllClinicSlugs();
   return slugs.map((slug) => ({ slug }));
+}
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  try {
+    const cfg = await getClinic(slug, 'modern');
+    return { title: `${cfg.clinicName} | Dental Clinic`, description: cfg.shortDescription || cfg.tagline };
+  } catch {
+    return { title: 'Dental Clinic Preview' };
+  }
 }
 import Navbar from "@/components/modern/Navbar";
 import StudioEditorialHero from "@/components/modern/StudioEditorialHero";

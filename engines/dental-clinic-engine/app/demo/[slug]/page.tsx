@@ -1,10 +1,35 @@
 import React from "react";
+import type { Metadata } from "next";
 import { fetchClinicPackageFromNeon } from "@/lib/neon-db";
 import { getClinic } from "@/lib/get-clinic";
 import DemoSwitcherClient from "@/components/DemoSwitcherClient";
 import ViewTracker from "@/components/ViewTracker";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  let clinicName = slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  const neonRow = await fetchClinicPackageFromNeon(slug);
+  if (neonRow?.name) {
+    clinicName = neonRow.name;
+  } else {
+    try {
+      const cfg = await getClinic(slug, "modern");
+      if (cfg.clinicName) clinicName = cfg.clinicName;
+    } catch {
+      // keep formatted slug
+    }
+  }
+  return {
+    title: `${clinicName} | Website Previews`,
+    description: `Compare 3 custom mobile website designs prepared for ${clinicName}.`,
+  };
+}
 
 export default async function DemoChoicePage({
   params,

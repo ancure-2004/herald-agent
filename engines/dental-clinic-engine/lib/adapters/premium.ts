@@ -166,18 +166,22 @@ export function adaptToPremium(
 
   // Derive stats in code from rating, reviewCount, fee, and experience
   const stats = [
-    {
-      value: `${clinic.rating} ★`,
-      label: 'Google Verified Rating',
-      sub: clinic.reviewCount ? `${clinic.reviewCount} Reviews` : 'Patient Reviews',
-    },
+    ...(clinic.rating
+      ? [
+          {
+            value: `${clinic.rating} ★`,
+            label: 'Patient Rating',
+            sub: clinic.reviewCount ? `${clinic.reviewCount} Reviews` : 'Google Maps',
+          },
+        ]
+      : []),
     {
       value: clinic.consultationFee || 'Standard OPD',
       label: 'Consultation Fee',
       sub: 'Transparent Pricing',
     },
     {
-      value: primaryDoctor.experience,
+      value: primaryDoctor.experience || 'Dedicated',
       label: 'Clinical Practice',
       sub: 'Experienced Clinical Care',
     },
@@ -185,30 +189,38 @@ export function adaptToPremium(
 
   // Derive trustMetrics in code
   const trustMetrics = [
-    {
-      id: 'rating',
-      metric: `${clinic.rating} ★`,
-      value: `${clinic.rating} ★`,
-      category: 'Verified Rating',
-      label: 'Google Rating',
-      highlight: `${clinic.rating} ★ Google Verified`,
-      description: `${clinic.rating} star average from patient feedback.`,
-      badge: 'Verified',
-      tag: 'Google Rating',
-      verified: true,
-    },
-    {
-      id: 'reviews',
-      metric: clinic.reviewCount || 'Verified',
-      value: clinic.reviewCount || 'Verified',
-      category: 'Patient Feedback',
-      label: 'Patient Reviews',
-      highlight: `${clinic.reviewCount || 'Authentic'} Reviews`,
-      description: 'Authentic patient testimonials on Google Maps.',
-      badge: 'Verified',
-      tag: 'Reviews',
-      verified: true,
-    },
+    ...(clinic.rating
+      ? [
+          {
+            id: 'rating',
+            metric: `${clinic.rating} ★`,
+            value: `${clinic.rating} ★`,
+            category: 'Patient Rating',
+            label: 'Google Rating',
+            highlight: `${clinic.rating} ★ Patient Rating`,
+            description: `${clinic.rating} star average from patient feedback.`,
+            badge: 'Google Maps',
+            tag: 'Google Rating',
+            verified: true,
+          },
+        ]
+      : []),
+    ...(clinic.reviewCount
+      ? [
+          {
+            id: 'reviews',
+            metric: clinic.reviewCount,
+            value: clinic.reviewCount,
+            category: 'Patient Feedback',
+            label: 'Patient Reviews',
+            highlight: `${clinic.reviewCount} Reviews`,
+            description: 'Authentic patient testimonials on Google Maps.',
+            badge: 'Google Maps',
+            tag: 'Reviews',
+            verified: true,
+          },
+        ]
+      : []),
     {
       id: 'fee',
       metric: clinic.consultationFee || 'Standard',
@@ -223,12 +235,12 @@ export function adaptToPremium(
     },
     {
       id: 'experience',
-      metric: primaryDoctor.experience,
-      value: primaryDoctor.experience,
+      metric: primaryDoctor.experience || 'Dedicated',
+      value: primaryDoctor.experience || 'Dedicated',
       category: 'Clinical Mastery',
       label: 'Clinical Practice',
-      highlight: primaryDoctor.experience,
-      description: `Care led by ${primaryDoctor.name} (${primaryDoctor.qualifications}).`,
+      highlight: primaryDoctor.experience || 'Dedicated Dental Care',
+      description: `Care led by ${primaryDoctor.name}${primaryDoctor.qualifications?.trim() ? ` (${primaryDoctor.qualifications.trim()})` : ''}.`,
       badge: 'Verified',
       tag: 'Experience',
       verified: true,

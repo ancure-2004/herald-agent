@@ -165,30 +165,38 @@ export function adaptToWarm(
 
   // Derive trustMetrics in code
   const trustMetrics = [
-    {
-      id: 'rating',
-      metric: `${clinic.rating} ★`,
-      value: `${clinic.rating} ★`,
-      category: 'Verified Rating',
-      label: 'Google Rating',
-      highlight: `${clinic.rating} ★ Google Verified`,
-      description: `${clinic.rating} star average from patient feedback.`,
-      badge: 'Verified',
-      tag: 'Google Rating',
-      verified: true,
-    },
-    {
-      id: 'reviews',
-      metric: clinic.reviewCount || 'Verified',
-      value: clinic.reviewCount || 'Verified',
-      category: 'Patient Feedback',
-      label: 'Patient Reviews',
-      highlight: `${clinic.reviewCount || 'Authentic'} Reviews`,
-      description: 'Authentic patient testimonials on Google Maps.',
-      badge: 'Verified',
-      tag: 'Reviews',
-      verified: true,
-    },
+    ...(clinic.rating
+      ? [
+          {
+            id: 'rating',
+            metric: `${clinic.rating} ★`,
+            value: `${clinic.rating} ★`,
+            category: 'Patient Rating',
+            label: 'Google Rating',
+            highlight: `${clinic.rating} ★ Patient Rating`,
+            description: `${clinic.rating} star average from patient feedback.`,
+            badge: 'Google Maps',
+            tag: 'Google Rating',
+            verified: true,
+          },
+        ]
+      : []),
+    ...(clinic.reviewCount
+      ? [
+          {
+            id: 'reviews',
+            metric: clinic.reviewCount,
+            value: clinic.reviewCount,
+            category: 'Patient Feedback',
+            label: 'Patient Reviews',
+            highlight: `${clinic.reviewCount} Reviews`,
+            description: 'Authentic patient testimonials on Google Maps.',
+            badge: 'Google Maps',
+            tag: 'Reviews',
+            verified: true,
+          },
+        ]
+      : []),
     {
       id: 'fee',
       metric: clinic.consultationFee || 'Standard',
@@ -203,12 +211,12 @@ export function adaptToWarm(
     },
     {
       id: 'experience',
-      metric: primaryDoctor.experience,
-      value: primaryDoctor.experience,
+      metric: primaryDoctor.experience || 'Dedicated',
+      value: primaryDoctor.experience || 'Dedicated',
       category: 'Clinical Mastery',
       label: 'Clinical Practice',
-      highlight: primaryDoctor.experience,
-      description: `Care led by ${primaryDoctor.name} (${primaryDoctor.qualifications}).`,
+      highlight: primaryDoctor.experience || 'Dedicated Dental Care',
+      description: `Care led by ${primaryDoctor.name}${primaryDoctor.qualifications?.trim() ? ` (${primaryDoctor.qualifications.trim()})` : ''}.`,
       badge: 'Verified',
       tag: 'Experience',
       verified: true,
@@ -217,24 +225,32 @@ export function adaptToWarm(
 
   // Derive trustPillars in code from rating, reviewCount, fee, experience, and clinical standards
   const trustPillars = [
-    {
-      title: `${clinic.rating}★ Google Rating`,
-      metric: `${clinic.rating} / 5.0`,
-      category: 'Verified Satisfaction',
-      description: `Consistently rated ${clinic.rating} stars on Google by patients for clinical care.`,
-      highlight: `${clinic.rating}★ Google Verified Rating across all treatments`,
-      verified: true,
-      tag: `${clinic.rating}★ Rating`,
-    },
-    {
-      title: `${clinic.reviewCount} Patient Reviews`,
-      metric: `${clinic.reviewCount} Reviews`,
-      category: 'Community Trust',
-      description: `Authentic patient reviews on Google Maps for ${primaryDoctor.name}'s clinic.`,
-      highlight: `${clinic.reviewCount} verified Google Maps patient reviews`,
-      verified: true,
-      tag: `${clinic.reviewCount} Reviews`,
-    },
+    ...(clinic.rating
+      ? [
+          {
+            title: `${clinic.rating}★ Google Rating`,
+            metric: `${clinic.rating} / 5.0`,
+            category: 'Patient Satisfaction',
+            description: `Rated ${clinic.rating} stars on Google by patients for clinical care.`,
+            highlight: `${clinic.rating}★ Google Rating across treatments`,
+            verified: true,
+            tag: `${clinic.rating}★ Rating`,
+          },
+        ]
+      : []),
+    ...(clinic.reviewCount
+      ? [
+          {
+            title: `${clinic.reviewCount} Patient Reviews`,
+            metric: `${clinic.reviewCount} Reviews`,
+            category: 'Community Trust',
+            description: `Authentic patient reviews on Google Maps for ${primaryDoctor.name}'s clinic.`,
+            highlight: `${clinic.reviewCount} Google Maps patient reviews`,
+            verified: true,
+            tag: `${clinic.reviewCount} Reviews`,
+          },
+        ]
+      : []),
     {
       title: `${clinic.consultationFee || 'Standard'} OPD Consultation`,
       metric: `${clinic.consultationFee || 'Standard Fee'}`,
@@ -362,7 +378,7 @@ export function adaptToWarm(
 
   const dentureComparison = (templateConfig.dentureComparison && templateConfig.dentureComparison.length > 0)
     ? templateConfig.dentureComparison
-    : defaultDentureComparison;
+    : [];
 
   const mappedServices = services.services.map((s) => ({
     ...s,

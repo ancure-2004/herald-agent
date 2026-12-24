@@ -64,13 +64,13 @@ export default function DemoSwitcherClient({
   return (
     <div className="min-h-screen flex flex-col bg-slate-950 text-white">
       {/* Top Floating Choose-Your-Design Switcher Bar */}
-      <header className="h-14 px-4 bg-slate-950/95 border-b border-slate-800 flex items-center justify-between gap-3 sticky top-0 z-50">
-        <div className="flex items-center gap-2 truncate">
+      <header className="min-h-14 px-3 py-2 sm:px-4 bg-slate-950/95 border-b border-slate-800 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3 sticky top-0 z-50">
+        <div className="hidden md:flex items-center gap-2 truncate min-w-0">
           <span className="font-bold text-sm text-white truncate">{clinicName}</span>
-          <span className="hidden md:inline text-xs text-slate-400">• Select Your Preferred Style</span>
+          <span className="text-xs text-slate-400 shrink-0">• Select Your Preferred Style</span>
         </div>
 
-        <div className="flex items-center bg-slate-900 border border-slate-800 rounded-xl p-1 gap-1">
+        <div className="flex items-center bg-slate-900 border border-slate-800 rounded-xl p-0.5 sm:p-1 gap-0.5 sm:gap-1 shrink-0">
           {[
             { id: "modern", label: "1. Modern" },
             { id: "premium", label: "2. Premium" },
@@ -79,7 +79,7 @@ export default function DemoSwitcherClient({
             <button
               key={tab.id}
               onClick={() => handleSelectDesign(tab.id as "modern" | "premium" | "warm")}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-2 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-semibold transition-all whitespace-nowrap ${
                 activeDesign === tab.id
                   ? "bg-teal-600 text-white shadow"
                   : "text-slate-400 hover:text-white"
@@ -90,20 +90,21 @@ export default function DemoSwitcherClient({
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <a
             href={`/${activeDesign}/${slug}`}
             target="_blank"
             rel="noreferrer"
-            className="hidden sm:inline-block px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-slate-200"
+            className="hidden sm:inline-block px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-slate-200 whitespace-nowrap"
           >
             Full Tab ↗
           </a>
           <button
             onClick={handleChooseThisDesign}
-            className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow"
+            className="px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] sm:text-xs font-semibold shadow whitespace-nowrap"
           >
-            Choose {activeDesign.charAt(0).toUpperCase() + activeDesign.slice(1)} on WhatsApp
+            <span className="sm:hidden">Choose #{activeDesign === "modern" ? "1" : activeDesign === "premium" ? "2" : "3"}</span>
+            <span className="hidden sm:inline">Choose {activeDesign.charAt(0).toUpperCase() + activeDesign.slice(1)} on WhatsApp</span>
           </button>
         </div>
       </header>

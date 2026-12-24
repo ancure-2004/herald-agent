@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';
@@ -11,10 +11,10 @@ const OUTPUT_DIR = path.join(ROOT, 'recordings');
 const RAW_DIR = path.join(OUTPUT_DIR, '.raw');
 
 const SETTINGS = {
-  // Final video size
-  width: 1280,
-  height: 720,
-  deviceScaleFactor: 1,
+  // Final video size (9:16 mobile portrait)
+  width: 390,
+  height: 844,
+  deviceScaleFactor: 2,
 
   // Page loading
   loadTimeoutMs: 30_000,
@@ -725,7 +725,8 @@ async function main() {
     );
   }
 
-  const browser = await chromium.launch({ headless: true });
+  const executablePath = process.env.CHROME_PATH || (existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined);
+  const browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}) });
 
   const results = [];
 
@@ -764,6 +765,8 @@ async function main() {
         },
 
         deviceScaleFactor: SETTINGS.deviceScaleFactor,
+        isMobile: true,
+        hasTouch: true,
 
         /*
          * Native Playwright video recording — kept because
