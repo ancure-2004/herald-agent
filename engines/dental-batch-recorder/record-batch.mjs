@@ -11,10 +11,10 @@ const OUTPUT_DIR = path.join(ROOT, 'recordings');
 const RAW_DIR = path.join(OUTPUT_DIR, '.raw');
 
 const SETTINGS = {
-  // Final video size
-  width: 1280,
-  height: 720,
-  deviceScaleFactor: 1,
+  // Final video size (9:16 mobile portrait)
+  width: 390,
+  height: 844,
+  deviceScaleFactor: 2,
 
   // Page loading
   loadTimeoutMs: 30_000,
@@ -764,6 +764,8 @@ async function main() {
         },
 
         deviceScaleFactor: SETTINGS.deviceScaleFactor,
+        isMobile: true,
+        hasTouch: true,
 
         /*
          * Native Playwright video recording — kept because
