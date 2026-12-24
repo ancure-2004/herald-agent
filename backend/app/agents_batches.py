@@ -25,39 +25,79 @@ RECORDINGS_DIR = BATCH_RECORDER_DIR / "recordings"
 
 
 
+def _clean_doctor_name(raw: Optional[str]) -> str:
+    """Normalizes doctor names for outreach greetings, rejecting handle/newline garbage."""
+    if not raw:
+        return "Doctor"
+    text = raw.strip()
+    if "\n" in text:
+        parts = [p.strip() for p in text.splitlines() if p.strip()]
+        # Reject handle-like tokens (e.g. 'drrohinijosanmalik\nDr')
+        if any(" " not in p and len(p) > 12 for p in parts):
+            return "Doctor"
+        text = parts[0]
+    if "/" in text:
+        text = text.split("/", 1)[0].strip()
+    text = " ".join(text.split())
+    if not text or (len(text) > 15 and " " not in text):
+        return "Doctor"
+    if not text.lower().startswith("dr"):
+        return f"Dr. {text}"
+    return text
+
+
+def _clean_clinic_name(raw: Optional[str]) -> str:
+    """Strips trailing Google Maps SEO keyword stuffing after | or long - suffixes."""
+    if not raw:
+        return "your clinic"
+    name = " ".join(raw.split())
+    if "|" in name:
+        name = name.split("|", 1)[0].strip()
+    if " - " in name and len(name) > 40:
+        name = name.split(" - ", 1)[0].strip()
+    return name or "your clinic"
+
+
+def _normalize_url(raw: Optional[str], base_url: str, fallback_path: str) -> str:
+    """Ensures outreach links are always full absolute URLs (never bare /demo/...)."""
+    base = base_url.rstrip("/")
+    if not raw:
+        return f"{base}{fallback_path}"
+    if raw.startswith("/"):
+        return f"{base}{raw}"
+    return raw
+
+
 def build_pitch_messages(lead: Lead, pkg: Optional[Package], base_url: str = "http://localhost:3001") -> Dict[str, str]:
-    """Builds the 2-part WhatsApp Hook + Demo Links, Instagram DM invite, and Email pitch for a clinic."""
-    doc = lead.doctor_name or "Doctor"
-    clinic = lead.name
+    """Builds the 2-part WhatsApp Hook + Demo Link, Instagram DM invite, and Email pitch for a clinic."""
+    doc = _clean_doctor_name(lead.doctor_name)
+    clinic = _clean_clinic_name(lead.name)
     loc = lead.locality or lead.city or "Delhi NCR"
 
     links = (pkg.asset_links if pkg and pkg.asset_links else {}) or {}
-    choice_url = links.get("choice_page") or f"{base_url}/demo/{lead.slug}"
-    modern_url = links.get("modern") or f"{base_url}/modern/{lead.slug}"
-    premium_url = links.get("premium") or f"{base_url}/premium/{lead.slug}"
-    warm_url = links.get("warm") or f"{base_url}/warm/{lead.slug}"
+    choice_url = _normalize_url(links.get("choice_page"), base_url, f"/demo/{lead.slug}")
 
     wa_msg1 = (
         f"Namaste {doc} Ji,\n\n"
-        f"Google Maps par *{clinic}* ({loc}) ke strong patient reviews dekh kar "
-        f"humne aapke clinic ke liye 3 custom mobile website designs ready kiye hain."
+        f"Google par *{clinic}* ({loc}) dekha - patients ka feedback kaafi strong hai, "
+        f"lekin clinic ki apni dedicated website nahi dikhi.\n\n"
+        f"Isliye maine aapke clinic ke liye 3 custom mobile website designs ready kiye hain "
+        f"(30-sec mobile preview video upar bhej raha hoon)."
     )
     wa_msg2 = (
-        f"Aap teeno live designs aur 45-sec walkthrough video yahan dekh sakte hain:\n\n"
-        f"1. All-in-One Switcher: {choice_url}\n"
-        f"2. Modern Clinical: {modern_url}\n"
-        f"3. Luxury Implant Studio: {premium_url}\n"
-        f"4. Warm Family Care: {warm_url}\n\n"
-        f"Inmein se kaunsa layout aapke clinic vibe ko sabse best suit karta hai?"
+        f"Aap apne phone par teeno live designs yahan switch karke dekh sakte hain:\n"
+        f"{choice_url}\n\n"
+        f"Koi pressure nahi hai - agar inmein se koi design pasand aaye toh bas *1, 2, ya 3* reply kar dijiyega, main details share kar dunga."
     )
     ig_dm_invite = (
         f"Namaste {doc} Ji\n\n"
-        f"Google par {clinic} ({loc}) ke patient reviews dekh kar humne aapke liye 3 custom website designs tayyar kiye hain.\n\n"
+        f"Google par {clinic} ({loc}) dekha - feedback kaafi strong hai! "
+        f"Maine aapke clinic ke liye 3 custom mobile website designs tayyar kiye hain.\n\n"
         f"Live preview yahan dekhein:\n{choice_url}\n\n"
-        f"Aapko Modern, Premium, ya Warm mein se kaunsa layout sabse accha laga?"
+        f"Pasand aaye toh bas 1, 2, ya 3 reply kar dijiyega."
     )
-    ig_reply_caption = wa_msg2  # Same demo-links block re-used as an IG reply caption
-    email_subject = f"3 Custom Website Previews for {clinic} ({loc})"
+    ig_reply_caption = wa_msg2
+    email_subject = f"3 Custom Mobile Website Previews for {clinic} ({loc})"
     email_body = f"{wa_msg1}\n\n{wa_msg2}\n\nBest regards,\nAnkur"
 
     # Apply saved pitch overrides from lead.custom_fields["pitch_overrides"]
