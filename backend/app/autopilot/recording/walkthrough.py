@@ -107,8 +107,12 @@ def record_walkthrough_batch(
         )
 
         item_name = recording_name(lead)
+        lead_id = lead.id
+        lead_name = lead.name
+        lead_slug = lead.slug
         expected_mp4 = recordings_dir / f"{item_name}.mp4"
-        existing_path = LeadService.find_lead_recording_path(db, lead.id)
+        existing_path = LeadService.find_lead_recording_path(db, lead_id)
+        db.commit()
 
         if (
             not testing_mode
@@ -145,16 +149,16 @@ def record_walkthrough_batch(
             continue
 
         if testing_mode and existing_path:
-            _emit(f"[TESTING MODE] Bypassing cached video for '{lead.name}', executing live walkthrough...")
+            _emit(f"[TESTING MODE] Bypassing cached video for '{lead_name}', executing live walkthrough...")
 
-        demo_url = f"{base_url.rstrip('/')}/modern/{lead.slug}?recorder=1"
+        demo_url = f"{base_url.rstrip('/')}/modern/{lead_slug}?recorder=1"
         single_payload = [{"name": item_name, "url": demo_url}]
         temp_batch_file.write_text(json.dumps(single_payload, indent=2), encoding="utf-8")
 
-        _emit(f"{TAG_VIDEO} [{idx}/{len(leads)}] Starting 1-by-1 Playwright walkthrough recording for '{lead.name}' ({demo_url})...")
+        _emit(f"{TAG_VIDEO} [{idx}/{len(leads)}] Starting 1-by-1 Playwright walkthrough recording for '{lead_name}' ({demo_url})...")
 
         if testing_mode and not os.environ.get("FORCE_LIVE_RECORDER"):
-            _emit(f"[TESTING MODE] Generating mock video walkthrough for '{lead.name}'...")
+            _emit(f"[TESTING MODE] Generating mock video walkthrough for '{lead_name}'...")
             expected_mp4.parent.mkdir(parents=True, exist_ok=True)
             if not expected_mp4.exists() or expected_mp4.stat().st_size <= 1000:
                 expected_mp4.write_bytes(b"MOCK_MP4_VIDEO_CONTENT_" + b"0" * 1024)
@@ -184,18 +188,18 @@ def record_walkthrough_batch(
                         while proc.poll() is None:
                             if cancel_check and cancel_check():
                                 was_cancelled = True
-                                _emit(f"{TAG_VIDEO} Walkthrough recording stopped by cancellation signal during '{lead.name}'.")
+                                _emit(f"{TAG_VIDEO} Walkthrough recording stopped by cancellation signal during '{lead_name}'.")
                                 proc.terminate()
                                 break
                             if time.time() > deadline:
-                                _emit(f"{TAG_ERROR} Recorder subprocess timed out for '{lead.name}'! Terminating...")
+                                _emit(f"{TAG_ERROR} Recorder subprocess timed out for '{lead_name}'! Terminating...")
                                 proc.terminate()
                                 break
                             time.sleep(0.3)
 
                         t.join(timeout=2.0)
             except Exception as e:
-                _emit(f"{TAG_ERROR} Recorder process error for '{lead.name}': {e}")
+                _emit(f"{TAG_ERROR} Recorder process error for '{lead_name}': {e}")
             finally:
                 JobManager.unregister_process("recorder")
                 default_recorder.cleanup_corrupted_recordings()
@@ -211,7 +215,7 @@ def record_walkthrough_batch(
                 broadcast_sse("lead_updated", {"lead_id": lead.id, "status": lead.status, "pkg_status": "video_pending"})
                 break
         else:
-            _emit(f"{TAG_VIDEO} record-batch.mjs not found; creating mock recording marker for '{lead.name}'.")
+            _emit(f"{TAG_VIDEO} record-batch.mjs not found; creating mock recording marker for '{lead_name}'.")
             expected_mp4.parent.mkdir(parents=True, exist_ok=True)
             if not expected_mp4.exists() or expected_mp4.stat().st_size <= 1000:
                 expected_mp4.write_bytes(b"MOCK_MP4_VIDEO_CONTENT_" + b"0" * 1024)
