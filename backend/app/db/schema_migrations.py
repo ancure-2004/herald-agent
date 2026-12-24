@@ -1,3 +1,5 @@
+import threading
+import weakref
 from typing import Any, Union
 
 from sqlalchemy import inspect, text
@@ -5,6 +7,9 @@ from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.orm import Session
 
 from app.core.logging import logger
+
+_MIGRATION_LOCK = threading.Lock()
+_MIGRATED_ENGINES: "weakref.WeakSet[Engine]" = weakref.WeakSet()
 
 
 def _run_migration_statements(conn: Any, dialect: str, insp: Any) -> None:
@@ -279,30 +284,39 @@ def ensure_schema_columns(target: Union[Engine, Connection, Session, Any]) -> No
     This helper provides lightweight schema migration for both PostgreSQL and SQLite.
     Accepts Engine, Connection, or Session.
     """
-    try:
-        if isinstance(target, Session):
-            conn = target.connection()
-            dialect = conn.dialect.name
-            insp = inspect(conn)
-            _run_migration_statements(target, dialect, insp)
-            target.commit()
-            target.expire_all()
-            return
+    if isinstance(target, Session):
+        engine = target.get_bind()
+    elif isinstance(target, Connection):
+        engine = target.engine
+    else:
+        engine = target
 
-        if isinstance(target, Connection):
-            dialect = target.dialect.name
-            insp = inspect(target)
-            _run_migration_statements(target, dialect, insp)
+    with _MIGRATION_LOCK:
+        if isinstance(engine, Engine) and engine in _MIGRATED_ENGINES:
             return
-
-        dialect = target.dialect.name
-        insp = inspect(target)
-        if hasattr(target, "begin"):
-            with target.begin() as conn:
-                _run_migration_statements(conn, dialect, insp)
-        elif hasattr(target, "connect"):
-            with target.connect() as conn:
-                _run_migration_statements(conn, dialect, insp)
-                conn.commit()
-    except Exception as e:
-        logger.warning(f"ensure_schema_columns notice: {e}")
+        try:
+            if isinstance(target, Session):
+                conn = target.connection()
+                dialect = conn.dialect.name
+                insp = inspect(conn)
+                _run_migration_statements(target, dialect, insp)
+                target.commit()
+                target.expire_all()
+            elif isinstance(target, Connection):
+                dialect = target.dialect.name
+                insp = inspect(target)
+                _run_migration_statements(target, dialect, insp)
+            else:
+                dialect = target.dialect.name
+                insp = inspect(target)
+                if hasattr(target, "begin"):
+                    with target.begin() as conn:
+                        _run_migration_statements(conn, dialect, insp)
+                elif hasattr(target, "connect"):
+                    with target.connect() as conn:
+                        _run_migration_statements(conn, dialect, insp)
+                        conn.commit()
+            if isinstance(engine, Engine):
+                _MIGRATED_ENGINES.add(engine)
+        except Exception as e:
+            logger.warning(f"ensure_schema_columns notice: {e}")

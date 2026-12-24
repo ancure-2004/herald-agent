@@ -5,13 +5,17 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.autopilot.discovery.google_places import GooglePlacesProvider, GoogleQuotaExhausted
-from app.autopilot.discovery.local_pool import LocalPoolProvider, is_candidate_in_locality
-from app.autopilot.discovery.localities import Locality
-from app.autopilot.discovery.waterfall import CandidateStream
+from app.autopilot.discovery import (
+    CandidateStream,
+    GooglePlacesProvider,
+    GoogleQuotaExhausted,
+    Locality,
+    LocalPoolProvider,
+    is_candidate_in_locality,
+)
 from app.autopilot.runs.runner import execute_autopilot_run
 from app.autopilot.types import RunOptions
-from app.db.schema_migrations import ensure_schema_columns
+from app.db.schema_migrations import _MIGRATED_ENGINES, ensure_schema_columns
 from app.db.session import Base
 from app.models.entities import Hustle, Lead, Package, Stage
 
@@ -57,7 +61,8 @@ def test_lead_status_backfill_invariants(test_db):
     test_db.add(pkg)
     test_db.commit()
 
-    # Re-run ensure_schema_columns
+    # Re-run ensure_schema_columns (clear memoization cache for this engine so the backfill runs again)
+    _MIGRATED_ENGINES.discard(test_db.get_bind())
     ensure_schema_columns(test_db)
     test_db.commit()
 
