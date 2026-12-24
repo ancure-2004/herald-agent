@@ -5,10 +5,14 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.autopilot.discovery.google_places import GooglePlacesProvider, GoogleQuotaExhausted
-from app.autopilot.discovery.local_pool import LocalPoolProvider, is_candidate_in_locality
-from app.autopilot.discovery.localities import Locality
-from app.autopilot.discovery.waterfall import CandidateStream
+from app.autopilot.discovery import (
+    CandidateStream,
+    GooglePlacesProvider,
+    GoogleQuotaExhausted,
+    Locality,
+    LocalPoolProvider,
+    is_candidate_in_locality,
+)
 from app.autopilot.runs.runner import execute_autopilot_run
 from app.autopilot.types import RunOptions
 from app.db.schema_migrations import _MIGRATED_ENGINES, ensure_schema_columns
