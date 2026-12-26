@@ -1,0 +1,94 @@
+name: Onboarding E2E & Website Parity
+
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+jobs:
+  fresh-clone-onboarding:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Prepare .env from .env.example
+        run: cp .env.example .env
+      - name: Check start.sh syntax and fresh-clone readiness
+        run: |
+          bash -n ./start.sh
+          chmod +x ./start.sh
+      - name: Validate Docker Compose wiring (Slack, telemetry, demo-engine)
+        run: |
+          docker compose config > /tmp/compose-resolved.yml
+          grep -q "NEXT_TELEMETRY_DISABLED" /tmp/compose-resolved.yml
+          grep -q "SLACK_BOT_TOKEN" /tmp/compose-resolved.yml
+          grep -q "SLACK_APP_TOKEN" /tmp/compose-resolved.yml
+          grep -q "SLACK_CHANNEL_ID" /tmp/compose-resolved.yml
+          grep -q "demo-engine" /tmp/compose-resolved.yml
+      - name: Boot Docker Compose stack and verify health endpoints
+        run: |
+          docker compose up -d --build
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost:8000/api/v1/health >/dev/null \
+              && curl -fsS http://localhost:3000 >/dev/null \
+              && curl -fsS http://localhost:3001 >/dev/null; then
+              echo "All services healthy (backend, frontend, demo-engine)"
+              exit 0
+            fi
+            sleep 3
+          done
+          docker compose ps
+          docker compose logs --tail=50
+          exit 1
+      - name: Verify MCP stdio exposes 11 tools
+        run: |
+          docker compose exec -T backend python -c '
+          import json, subprocess, sys
+          proc = subprocess.Popen(
+              [sys.executable, "mcp_server.py"],
+              stdin=subprocess.PIPE,
+              stdout=subprocess.PIPE,
+              text=True,
+          )
+          msgs = [
+              {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "ci", "version": "1.0"}}},
+              {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
+          ]
+          out, _ = proc.communicate("\n".join(json.dumps(m) for m in msgs) + "\n", timeout=15)
+          for line in out.splitlines():
+              data = json.loads(line)
+              if data.get("id") == 2:
+                  tools = data["result"]["tools"]
+                  assert len(tools) == 11, f"Expected 11 MCP tools, got {len(tools)}"
+                  print(f"MCP stdio OK: {len(tools)} tools")
+                  sys.exit(0)
+          raise RuntimeError(f"Did not receive tools/list response: {out}")
+          '
+      - name: Run DRY MODE CLI smoke commands
+        run: |
+          docker compose exec -T backend python -m app.cli discover status --json
+          docker compose exec -T backend python -m app.cli leads list --json
+          docker compose exec -T backend python -m app.cli outbox list --json
+          docker compose exec -T backend python -m app.cli notify listen --dry-check --json
+      - name: Tear down Docker Compose stack
+        if: always()
+        run: docker compose down -v
+
+  website-parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check website-to-repo parity
+        run: python scripts/check_website_parity.py
