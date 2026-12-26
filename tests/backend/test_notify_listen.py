@@ -18,10 +18,10 @@ BACKEND_DIR = Path(__file__).resolve().parents[2] / "backend"
 def _run_cli(args: list[str], env_overrides: dict[str, str | None]) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     for key in ("SLACK_APP_TOKEN", "SLACK_BOT_TOKEN", "SLACK_CHANNEL_ID"):
-        env.pop(key, None)
+        env[key] = ""
     for key, val in env_overrides.items():
         if val is None:
-            env.pop(key, None)
+            env[key] = ""
         else:
             env[key] = val
     return subprocess.run(
@@ -81,8 +81,8 @@ def test_lifespan_starts_and_stops_slack_only_when_both_tokens_set(
         app = create_app(database_url="sqlite:///:memory:")
 
         # Neither token set -> should not instantiate or start SlackNotificationChannel
-        monkeypatch.delenv("SLACK_APP_TOKEN", raising=False)
-        monkeypatch.delenv("SLACK_BOT_TOKEN", raising=False)
+        monkeypatch.setenv("SLACK_APP_TOKEN", "")
+        monkeypatch.setenv("SLACK_BOT_TOKEN", "")
         with patch("app.notifications.SlackNotificationChannel") as mock_cls:
             async with lifespan(app):
                 pass
@@ -90,7 +90,7 @@ def test_lifespan_starts_and_stops_slack_only_when_both_tokens_set(
 
         # Only one token set -> should not instantiate or start SlackNotificationChannel
         monkeypatch.setenv("SLACK_APP_TOKEN", "xapp-only")
-        monkeypatch.delenv("SLACK_BOT_TOKEN", raising=False)
+        monkeypatch.setenv("SLACK_BOT_TOKEN", "")
         with patch("app.notifications.SlackNotificationChannel") as mock_cls:
             async with lifespan(app):
                 pass
