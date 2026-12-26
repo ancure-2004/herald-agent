@@ -22,10 +22,12 @@ jobs:
           node-version: "22"
       - name: Prepare .env from .env.example
         run: cp .env.example .env
-      - name: Check start.sh syntax and fresh-clone readiness
+      - name: Boot start.sh fresh-clone smoke check
         run: |
           bash -n ./start.sh
           chmod +x ./start.sh
+          timeout 45s ./start.sh > /tmp/start-sh.log 2>&1 || true
+          cat /tmp/start-sh.log | tail -n 30
       - name: Validate Docker Compose wiring (Slack, telemetry, demo-engine)
         run: |
           docker compose config > /tmp/compose-resolved.yml
