@@ -41,6 +41,25 @@ def in_memory_db():
     db.close()
 
 
+@pytest.fixture(autouse=True)
+def isolate_engine_and_recorder_paths(tmp_path, monkeypatch):
+    """Redirect clinic engine and batch recorder writes to tmp_path so tests never dirty the repo."""
+    engine_dir = tmp_path / "dental-clinic-engine"
+    recorder_dir = tmp_path / "dental-batch-recorder"
+    engine_dir.mkdir(parents=True, exist_ok=True)
+    recorder_dir.mkdir(parents=True, exist_ok=True)
+    batch_json = recorder_dir / "batch.json"
+
+    import app.autopilot.adapters.clinic_engine as clinic_engine_mod
+    import app.autopilot.recording.link_verifier as link_verifier_mod
+    import app.autopilot.recording.walkthrough as walkthrough_mod
+
+    monkeypatch.setattr(clinic_engine_mod, "DENTAL_ENGINE_DIR", engine_dir)
+    monkeypatch.setattr(link_verifier_mod, "BATCH_RECORDER_DIR", recorder_dir)
+    monkeypatch.setattr(link_verifier_mod, "BATCH_JSON_PATH", batch_json)
+    monkeypatch.setattr(walkthrough_mod, "DENTAL_RECORDER_DIR", recorder_dir)
+
+
 def test_fifo_order_and_batch_size_enforcement(in_memory_db):
     """Oldest staged leads must be processed first (FIFO by Lead.id.asc()) respecting batch_size."""
     hustle = in_memory_db.query(Hustle).first()
