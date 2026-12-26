@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 set -e
 
+FORCE=0
+for arg in "$@"; do
+  case "$arg" in
+    --force) FORCE=1 ;;
+  esac
+done
+
+export NEXT_TELEMETRY_DISABLED=1
+
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKEND_DIR="$ROOT_DIR/backend"
 FRONTEND_DIR="$ROOT_DIR/frontend"
@@ -12,7 +21,16 @@ echo "==========================================================================
 echo " Starting Herald - Multi-Agent Operations Engine (Backend: 8000 | UI: 3000 | Engine: $ENGINE_PORT)"
 echo "=========================================================================="
 
-# 1. Clean up processes listening on 8000, 3000, $ENGINE_PORT before starting
+# 1. Inspect and optionally free ports 8000, 3000, $ENGINE_PORT before starting
+port_pids() {
+  local port="$1"
+  if command -v lsof >/dev/null 2>&1; then
+    lsof -ti :"$port" 2>/dev/null || true
+  elif command -v fuser >/dev/null 2>&1; then
+    fuser -n tcp "$port" 2>/dev/null | tr -s ' ' '\n' | grep -E '^[0-9]+$' || true
+  fi
+}
+
 kill_port() {
   local port="$1"
   if command -v fuser >/dev/null 2>&1; then
@@ -26,10 +44,48 @@ kill_port() {
   fi
 }
 
-echo "--> Checking and freeing ports 8000, 3000, $ENGINE_PORT..."
-kill_port 8000
-kill_port 3000
-kill_port "$ENGINE_PORT"
+check_and_free_port() {
+  local port="$1"
+  local pids
+  pids=$(port_pids "$port")
+  if [ -z "$pids" ]; then
+    return 0
+  fi
+
+  local proc_info
+  proc_info=$(ps -o pid=,comm=,args= -p "$(echo "$pids" | tr '\n' ',' | sed 's/,$//')" 2>/dev/null || echo "PID(s): $pids")
+
+  if [ "$FORCE" -eq 1 ]; then
+    echo "--> Port $port is busy ($proc_info). --force specified; stopping owning process..."
+    kill_port "$port"
+    return 0
+  fi
+
+  if [ -t 0 ]; then
+    echo "--> Port $port is already in use by:"
+    echo "    $proc_info"
+    read -r -p "    Stop this process and continue? [y/N] " reply
+    case "$reply" in
+      [yY]|[yY][eE][sS])
+        kill_port "$port"
+        return 0
+        ;;
+      *)
+        echo "Error: Refusing to kill process on port $port. Re-run with --force to override." >&2
+        exit 1
+        ;;
+    esac
+  fi
+
+  echo "Error: Port $port is already in use by: $proc_info" >&2
+  echo "       Non-interactive mode refuses to kill busy ports. Re-run with --force to override." >&2
+  exit 1
+}
+
+echo "--> Checking ports 8000, 3000, $ENGINE_PORT..."
+check_and_free_port 8000
+check_and_free_port 3000
+check_and_free_port "$ENGINE_PORT"
 
 # 2. Trap cleanup on exit
 BACKEND_PID=""
@@ -112,6 +168,10 @@ echo "--> Starting Backend on http://0.0.0.0:8000..."
 BACKEND_PID=$!
 
 # 5. Start Frontend
+if [ ! -d "$FRONTEND_DIR/node_modules" ]; then
+  echo "--> Installing missing Frontend dependencies in $FRONTEND_DIR..."
+  (cd "$FRONTEND_DIR" && npm install)
+fi
 echo "--> Starting Frontend on http://localhost:3000..."
 (
   cd "$FRONTEND_DIR"
@@ -121,6 +181,10 @@ FRONTEND_PID=$!
 
 # 6. Start Engine (Optional Preview Engine on $ENGINE_PORT)
 if [ -d "$ENGINE_DIR" ] && [ -f "$ENGINE_DIR/package.json" ]; then
+  if [ ! -d "$ENGINE_DIR/node_modules" ]; then
+    echo "--> Installing missing Engine dependencies in $ENGINE_DIR..."
+    (cd "$ENGINE_DIR" && npm install)
+  fi
   echo "--> Starting Engine on http://localhost:$ENGINE_PORT..."
   (
     cd "$ENGINE_DIR"
@@ -130,6 +194,20 @@ if [ -d "$ENGINE_DIR" ] && [ -f "$ENGINE_DIR/package.json" ]; then
 else
   echo "--> Engine directory not found or unconfigured; skipping Engine ($ENGINE_PORT)."
 fi
+
+# 7. Verify child services stayed alive during startup
+sleep 2
+check_alive() {
+  local name="$1"
+  local pid="$2"
+  if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
+    echo "Error: $name (PID $pid) exited unexpectedly during startup." >&2
+    exit 1
+  fi
+}
+check_alive "Backend" "$BACKEND_PID"
+check_alive "Frontend" "$FRONTEND_PID"
+check_alive "Engine" "$ENGINE_PID"
 
 echo "=========================================================================="
 echo " Herald Engine is running. Press Ctrl+C to terminate all services."
