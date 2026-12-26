@@ -58,8 +58,8 @@ def test_pyproject_toml_dependencies_and_pins():
     assert len(dev_pytest) == 1
     assert "pytest>=8.3.0" in dev_pytest[0]
 
-    # requires-python == "==3.14.*"
-    assert project.get("requires-python") == "==3.14.*"
+    # requires-python == ">=3.12,<3.15"
+    assert project.get("requires-python") == ">=3.12,<3.15"
 
     # .python-version holds 3.14
     python_version_file = repo_root / ".python-version"

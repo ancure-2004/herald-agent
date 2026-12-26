@@ -7,7 +7,7 @@ name = "herald-backend"
 version = "2.0.0"
 description = "Multi-Agent Operations Engine backend"
 readme = "README.md"
-requires-python = "==3.14.*"
+requires-python = ">=3.12,<3.15"
 dependencies = [
     "fastapi>=0.115.0",
     "uvicorn[standard]>=0.30.0",
