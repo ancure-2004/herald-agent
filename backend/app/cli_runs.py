@@ -5,7 +5,10 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Callable
+from datetime import datetime, timezone
 from typing import Any
+
+from sqlalchemy.orm import Session
 
 from app.db.session import Base, SessionLocal, engine
 from app.models.entities import Lead, Package, RunLog
@@ -50,6 +53,24 @@ def _serialize_package(pkg: Package) -> dict[str, Any]:
     }
 
 
+def _build_discovery_engine(db: Session) -> Any:
+    """Construct the default DiscoveryEngine using repository adapters."""
+    from app.autopilot.discovery import (
+        DiscoveryEngine,
+        build_default_discovery_providers,
+    )
+
+    _ = db
+    return build_default_discovery_providers(DiscoveryEngine)
+
+
+def _build_demo_builder() -> Any:
+    """Construct the default DemoBuilder using repository adapters."""
+    from app.autopilot.build import DemoBuilder, build_default_demo_builder
+
+    return build_default_demo_builder(DemoBuilder)
+
+
 def _handle_discover_run(args: argparse.Namespace) -> dict[str, Any]:
     _ensure_tables()
     db = SessionLocal()
@@ -67,13 +88,55 @@ def _handle_discover_run(args: argparse.Namespace) -> dict[str, Any]:
             )
         run = RunLog(
             job_type="discover",
-            status="queued",
-            trace_logs=[{"query": args.query}] if args.query else [],
+            status="running",
+            trace_logs=[{"query": args.query, "dry_mode": True}] if args.query else [{"dry_mode": True}],
         )
         db.add(run)
         db.commit()
         db.refresh(run)
-        return {"ok": True, "run": _serialize_run(run), "query": args.query}
+
+        try:
+            discovery_engine = _build_discovery_engine(db)
+            query = (args.query or "").strip()
+            result = discovery_engine.run(
+                locality=query or "Delhi NCR",
+                category="clinic",
+                target_count=5,
+            )
+            passed = len(result.verified_leads)
+            dropped = int(result.rejected_count)
+            run.status = "completed"
+            run.count_found = passed + dropped
+            run.count_passed = passed
+            run.count_dropped = dropped
+            run.finished_at = datetime.now(timezone.utc)
+            db.commit()
+            db.refresh(run)
+            return {
+                "ok": True,
+                "run": _serialize_run(run),
+                "query": args.query,
+                "dry_mode": True,
+                "summary": {
+                    "verified_count": passed,
+                    "rejected_count": dropped,
+                    "outdated_count": int(result.outdated_count),
+                    "pages_fetched": int(result.pages_fetched),
+                    "stopped_reason": result.stopped_reason,
+                },
+            }
+        except Exception as exc:
+            run.status = "failed"
+            run.finished_at = datetime.now(timezone.utc)
+            trace = list(run.trace_logs or [])
+            trace.append({"error": str(exc)})
+            run.trace_logs = trace
+            db.commit()
+            raise _cli_error(
+                message=f"Discovery run failed: {exc}",
+                code="execution_failed",
+                exit_code=1,
+            ) from exc
     finally:
         db.close()
 
@@ -96,26 +159,48 @@ def _handle_discover_status(_args: argparse.Namespace) -> dict[str, Any]:
 
 def _handle_demo_build(args: argparse.Namespace) -> dict[str, Any]:
     _ensure_tables()
+    lead_id = getattr(args, "lead_id_flag", None)
+    if lead_id is None:
+        lead_id = getattr(args, "lead_id", None)
+    if lead_id is None:
+        raise _cli_error(
+            message="Lead ID is required",
+            code="invalid_arguments",
+            exit_code=2,
+        )
+
     db = SessionLocal()
     try:
-        lead = db.query(Lead).filter(Lead.id == args.lead_id).first()
+        lead = db.query(Lead).filter(Lead.id == lead_id).first()
         if lead is None:
             raise _cli_error(
-                message=f"Lead {args.lead_id} not found",
+                message=f"Lead {lead_id} not found",
                 code="not_found",
                 exit_code=1,
             )
-        existing_count = db.query(Package).filter(Package.lead_id == lead.id).count()
-        pkg = Package(
-            lead_id=lead.id,
-            version=existing_count + 1,
-            status="queued",
-            self_check_passed=False,
-        )
-        db.add(pkg)
-        db.commit()
-        db.refresh(pkg)
-        return {"ok": True, "lead_id": lead.id, "package": _serialize_package(pkg)}
+        builder = _build_demo_builder()
+        result = builder.build_for_lead(db, lead)
+        pkg = None
+        if result.package_id is not None:
+            pkg = db.query(Package).filter(Package.id == result.package_id).first()
+        if pkg is None:
+            existing_count = db.query(Package).filter(Package.lead_id == lead.id).count()
+            pkg = Package(
+                lead_id=lead.id,
+                version=existing_count + 1,
+                status=result.status or "failed",
+                self_check_passed=False,
+            )
+            db.add(pkg)
+            db.commit()
+            db.refresh(pkg)
+        return {
+            "ok": True,
+            "lead_id": lead.id,
+            "status": result.status,
+            "dry_mode": True,
+            "package": _serialize_package(pkg),
+        }
     finally:
         db.close()
 
@@ -155,7 +240,7 @@ def register_runs_subcommands(
     discover = subparsers.add_parser("discover", help="Manage discovery runs")
     discover_sub = discover.add_subparsers(dest="subcommand", required=True)
 
-    discover_run = discover_sub.add_parser("run", help="Queue a discovery run")
+    discover_run = discover_sub.add_parser("run", help="Run a discovery batch synchronously")
     discover_run.add_argument("--query", default=None, help="Search query override")
     add_json_flag(discover_run)
     discover_run.set_defaults(handler=_handle_discover_run)
@@ -168,8 +253,9 @@ def register_runs_subcommands(
     demo = subparsers.add_parser("demo", help="Manage demo builds")
     demo_sub = demo.add_subparsers(dest="subcommand", required=True)
 
-    demo_build = demo_sub.add_parser("build", help="Queue a demo build for a lead")
-    demo_build.add_argument("lead_id", type=int, help="Lead ID")
+    demo_build = demo_sub.add_parser("build", help="Build a demo synchronously for a lead")
+    demo_build.add_argument("lead_id", type=int, nargs="?", default=None, help="Lead ID")
+    demo_build.add_argument("--lead-id", dest="lead_id_flag", type=int, default=None, help="Lead ID")
     add_json_flag(demo_build)
     demo_build.set_defaults(handler=_handle_demo_build)
 
