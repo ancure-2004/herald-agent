@@ -3,17 +3,7 @@
 import React, { useEffect, useState, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { apiFetch } from "@/lib/api/client";
-import {
-  X,
-  Sparkles,
-  Layers,
-  Sliders,
-  Cpu,
-  Palette,
-  User,
-  Save,
-  Loader2,
-} from "lucide-react";
+import { X, Sparkles, Layers, Sliders, Cpu, Palette, User, Save, Loader2 } from "lucide-react";
 import { useCRM } from "@/context/CRMContext";
 import { settingsApi } from "@/api/settingsApi";
 import { BlueprintModalTab } from "./modal/BlueprintModalTab";
@@ -22,14 +12,12 @@ import { QuotasModalTab } from "./modal/QuotasModalTab";
 import { McpModalTab, McpToolInfo } from "./modal/McpModalTab";
 import { AppearanceModalTab } from "./modal/AppearanceModalTab";
 import { ProfileModalTab } from "./modal/ProfileModalTab";
+import {
+  formatExclusionList, getOrCreateDeviceFingerprint, isDeviceExcluded,
+  loadTrackingExclusions, parseExclusionList, saveTrackingExclusions, toggleDeviceExclusion,
+} from "@/lib/trackingExclusion";
 
-export type SettingsCategoryId =
-  | "blueprint"
-  | "waterfall"
-  | "quotas"
-  | "mcp"
-  | "appearance"
-  | "profile";
+export type SettingsCategoryId = "blueprint" | "waterfall" | "quotas" | "mcp" | "appearance" | "profile";
 
 interface CategoryMeta {
   id: SettingsCategoryId;
@@ -50,18 +38,9 @@ const SETTINGS_CATEGORIES: CategoryMeta[] = [
 
 export function SettingsModal() {
   const {
-    settingsModalOpen,
-    setSettingsModalOpen,
-    settingsTab,
-    setSettingsTab,
-    activeHustle,
-    notify,
-    loadAll,
-    themeMode,
-    setThemeMode,
-    operatorProfile,
-    updateOperatorProfile,
-    setActiveTab,
+    settingsModalOpen, setSettingsModalOpen, settingsTab, setSettingsTab,
+    activeHustle, notify, loadAll, themeMode, setThemeMode,
+    operatorProfile, updateOperatorProfile, setActiveTab,
   } = useCRM();
 
   const [mounted, setMounted] = useState<boolean>(false);
@@ -84,6 +63,9 @@ export function SettingsModal() {
   const [settingsIgDiscovery, setSettingsIgDiscovery] = useState<boolean>(false);
   const [settingsBatchSize, setSettingsBatchSize] = useState<number>(25);
   const [settingsDryRun, setSettingsDryRun] = useState<boolean>(true);
+  const [deviceFingerprint, setDeviceFingerprint] = useState<string>("");
+  const [excludedIpsInput, setExcludedIpsInput] = useState<string>("");
+  const [excludedFingerprintsInput, setExcludedFingerprintsInput] = useState<string>("");
 
   const [animationsEnabled, setAnimationsEnabled] = useState<boolean>(() => {
     if (typeof window !== "undefined") return localStorage.getItem("crm_animations_enabled") !== "false";
@@ -126,6 +108,10 @@ export function SettingsModal() {
 
   useEffect(() => {
     setMounted(true);
+    const stored = loadTrackingExclusions();
+    setDeviceFingerprint(getOrCreateDeviceFingerprint());
+    setExcludedIpsInput(formatExclusionList(stored.ips));
+    setExcludedFingerprintsInput(formatExclusionList(stored.fingerprints));
   }, []);
 
   useEffect(() => {
@@ -199,6 +185,12 @@ export function SettingsModal() {
       signoff: profileSignoff.trim() || profileName.split(" ")[0] || "Ankur",
     });
 
+    const normalizedIps = parseExclusionList(excludedIpsInput);
+    const normalizedFingerprints = parseExclusionList(excludedFingerprintsInput);
+    saveTrackingExclusions({ ips: normalizedIps, fingerprints: normalizedFingerprints });
+    setExcludedIpsInput(formatExclusionList(normalizedIps));
+    setExcludedFingerprintsInput(formatExclusionList(normalizedFingerprints));
+
     try {
       await settingsApi.updateHustle(activeHustle.id, {
         autonomy_mode: settingsAutonomy,
@@ -268,6 +260,13 @@ export function SettingsModal() {
     } catch {
       notify("Failed to copy MCP config", "err");
     }
+  };
+
+  const isCurrExcluded = isDeviceExcluded(parseExclusionList(excludedFingerprintsInput), deviceFingerprint);
+  const handleToggleThisDevice = () => {
+    const fp = deviceFingerprint || getOrCreateDeviceFingerprint();
+    if (!deviceFingerprint) setDeviceFingerprint(fp);
+    setExcludedFingerprintsInput(formatExclusionList(toggleDeviceExclusion(parseExclusionList(excludedFingerprintsInput), fp).list));
   };
 
   if (!mounted || !settingsModalOpen) return null;
@@ -359,7 +358,24 @@ export function SettingsModal() {
               <WaterfallModalTab settingsQuery={settingsQuery} setSettingsQuery={setSettingsQuery} isDentalHustle={isDentalHustle} settingsIgDiscovery={settingsIgDiscovery} setSettingsIgDiscovery={setSettingsIgDiscovery} />
             )}
             {activeCategory === "quotas" && (
-              <QuotasModalTab settingsDryRun={settingsDryRun} setSettingsDryRun={setSettingsDryRun} settingsBatchSize={settingsBatchSize} setSettingsBatchSize={setSettingsBatchSize} settingsWaLimit={settingsWaLimit} setSettingsWaLimit={setSettingsWaLimit} settingsIgLimit={settingsIgLimit} setSettingsIgLimit={setSettingsIgLimit} settingsEmailLimit={settingsEmailLimit} setSettingsEmailLimit={setSettingsEmailLimit} />
+              <>
+                <QuotasModalTab settingsDryRun={settingsDryRun} setSettingsDryRun={setSettingsDryRun} settingsBatchSize={settingsBatchSize} setSettingsBatchSize={setSettingsBatchSize} settingsWaLimit={settingsWaLimit} setSettingsWaLimit={setSettingsWaLimit} settingsIgLimit={settingsIgLimit} setSettingsIgLimit={setSettingsIgLimit} settingsEmailLimit={settingsEmailLimit} setSettingsEmailLimit={setSettingsEmailLimit} />
+                <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-white/[0.06] text-xs">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="space-y-0.5 max-w-sm">
+                      <div className="font-semibold text-slate-900 dark:text-white">Tracking Exclusion List</div>
+                      <div className="text-slate-500 dark:text-zinc-400">Ignore demo opens from internal IPs or device fingerprints. Current device: <code className="font-mono text-[11px]">{deviceFingerprint || "..."}</code></div>
+                    </div>
+                    <button type="button" onClick={handleToggleThisDevice} className={`px-3 py-1.5 rounded-xl font-semibold transition-all cursor-pointer text-xs shrink-0 ${isCurrExcluded ? "bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/60" : "bg-slate-100 dark:bg-zinc-800/60 text-slate-700 dark:text-zinc-200 border border-slate-200 dark:border-zinc-700"}`}>
+                      {isCurrExcluded ? "This device excluded" : "Exclude this device"}
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label className="space-y-1 block"><span className="font-semibold text-slate-700 dark:text-zinc-300">Excluded IP addresses</span><textarea rows={2} value={excludedIpsInput} onChange={(e) => setExcludedIpsInput(e.target.value)} placeholder="127.0.0.1" className="w-full bg-slate-50 dark:bg-[#18181B] border border-slate-200 dark:border-white/[0.12] rounded-xl px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-white focus:outline-none" /></label>
+                    <label className="space-y-1 block"><span className="font-semibold text-slate-700 dark:text-zinc-300">Excluded device fingerprints</span><textarea rows={2} value={excludedFingerprintsInput} onChange={(e) => setExcludedFingerprintsInput(e.target.value)} placeholder="dev_a1b2c3d4" className="w-full bg-slate-50 dark:bg-[#18181B] border border-slate-200 dark:border-white/[0.12] rounded-xl px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-white focus:outline-none" /></label>
+                  </div>
+                </div>
+              </>
             )}
             {activeCategory === "mcp" && (
               <McpModalTab aiProvider={aiProvider} setAiProvider={setAiProvider} geminiKeyInput={geminiKeyInput} setGeminiKeyInput={setGeminiKeyInput} groqKeyInput={groqKeyInput} setGroqKeyInput={setGroqKeyInput} hasGeminiKey={hasGeminiKey} hasGroqKey={hasGroqKey} hasLocalCli={hasLocalCli} testingConnection={testingConnection} testResult={testResult} handleTestAIConnection={handleTestAIConnection} mcpTools={mcpTools} mcpConfigSnippet={mcpConfigSnippet} mcpCopied={mcpCopied} handleCopyMcp={handleCopyMcp} />
