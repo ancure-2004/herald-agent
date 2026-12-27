@@ -4,12 +4,18 @@ import re
 from abc import ABC, abstractmethod
 from typing import Any, Dict, Iterator, Optional
 
+from app.core.config import get_settings
+
 logger = logging.getLogger("personal_os.ai_service")
 
+_settings = get_settings()
+
 # Default models
-GEMINI_DEFAULT_MODEL = "gemini-2.5-flash"
-GROQ_DEFAULT_MODEL = "llama-3.3-70b-versatile"
-LOCAL_CLI_DEFAULT_MODEL = "gemini-helium-low"
+AI_DEFAULT_PROVIDER = _settings.HERALD_AI_PROVIDER
+GEMINI_DEFAULT_MODEL = _settings.HERALD_GEMINI_MODEL
+GROQ_DEFAULT_MODEL = _settings.HERALD_GROQ_MODEL
+LOCAL_CLI_DEFAULT_BIN = _settings.HERALD_LOCAL_CLI_BIN
+LOCAL_CLI_DEFAULT_MODEL = _settings.HERALD_LOCAL_CLI_MODEL
 
 
 
