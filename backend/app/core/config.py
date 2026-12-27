@@ -4,6 +4,8 @@
 # would fall back to the hardcoded default without this explicit call.
 from pathlib import Path
 
+from pydantic import ValidationInfo
+
 BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
 
 try:
@@ -101,6 +103,28 @@ class Settings(BaseSettings):
     TELEGRAM_BOT_TOKEN: Optional[str] = Field(default=None, description="Telegram Bot Token for away alerts")
     TELEGRAM_CHAT_ID: Optional[str] = Field(default=None, description="Telegram Chat ID for notifications")
 
+    # AI Provider & Model Defaults
+    HERALD_AI_PROVIDER: str = Field(
+        default="local_cli",
+        description="Default AI provider: local_cli | gemini | groq",
+    )
+    HERALD_GEMINI_MODEL: str = Field(
+        default="gemini-2.5-flash",
+        description="Default Google Gemini model identifier",
+    )
+    HERALD_GROQ_MODEL: str = Field(
+        default="llama-3.3-70b-versatile",
+        description="Default Groq model identifier",
+    )
+    HERALD_LOCAL_CLI_BIN: str = Field(
+        default="agy",
+        description="Local CLI binary name or path",
+    )
+    HERALD_LOCAL_CLI_MODEL: str = Field(
+        default="gemini-helium-low",
+        description="Default model identifier for the local CLI bridge",
+    )
+
     # Autopilot Pipeline Settings
     DISCOVERY_PROVIDERS: str = Field(
         default="google,local_pool", description="Comma-separated discovery provider order"
@@ -159,6 +183,25 @@ class Settings(BaseSettings):
     def assemble_engine_paths(cls, v: object) -> Path:
         if isinstance(v, (str, Path)):
             return Path(v).resolve()
+        return v
+
+    @field_validator(
+        "HERALD_AI_PROVIDER",
+        "HERALD_GEMINI_MODEL",
+        "HERALD_GROQ_MODEL",
+        "HERALD_LOCAL_CLI_BIN",
+        "HERALD_LOCAL_CLI_MODEL",
+        mode="before",
+    )
+    @classmethod
+    def fallback_blank_ai_setting(cls, v: object, info: ValidationInfo) -> object:
+        if v is None:
+            return cls.model_fields[info.field_name].default
+        if isinstance(v, str):
+            stripped = v.strip()
+            if not stripped:
+                return cls.model_fields[info.field_name].default
+            return stripped
         return v
 
     @property
