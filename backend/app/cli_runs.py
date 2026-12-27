@@ -10,6 +10,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.autopilot.build import resolve_demo_template
 from app.autopilot.runs.runner import resolve_discovery_params
 from app.db.session import Base, SessionLocal, engine
 from app.models.entities import Lead, Package, RunLog
@@ -180,7 +181,6 @@ def _handle_discover_status(_args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _handle_demo_build(args: argparse.Namespace) -> dict[str, Any]:
-    _ensure_tables()
     lead_id = getattr(args, "lead_id_flag", None)
     if lead_id is None:
         lead_id = getattr(args, "lead_id", None)
@@ -191,6 +191,17 @@ def _handle_demo_build(args: argparse.Namespace) -> dict[str, Any]:
             exit_code=2,
         )
 
+    playbook_path = getattr(args, "playbook", None)
+    template_override = getattr(args, "template", None)
+    try:
+        template_id, accent_color, playbook = resolve_demo_template(
+            playbook_path=playbook_path,
+            template_override=template_override,
+        )
+    except PlaybookError as exc:
+        raise _cli_error(message=exc.message, code=exc.code, exit_code=1) from exc
+
+    _ensure_tables()
     db = SessionLocal()
     try:
         lead = db.query(Lead).filter(Lead.id == lead_id).first()
@@ -201,7 +212,12 @@ def _handle_demo_build(args: argparse.Namespace) -> dict[str, Any]:
                 exit_code=1,
             )
         builder = _build_demo_builder()
-        result = builder.build_for_lead(db, lead)
+        result = builder.build_for_lead(
+            db,
+            lead,
+            template=template_id,
+            accent_color=accent_color,
+        )
         pkg = None
         if result.package_id is not None:
             pkg = db.query(Package).filter(Package.id == result.package_id).first()
@@ -221,6 +237,9 @@ def _handle_demo_build(args: argparse.Namespace) -> dict[str, Any]:
             "lead_id": lead.id,
             "status": result.status,
             "dry_mode": True,
+            "playbook": playbook.name if playbook is not None else None,
+            "template": template_id,
+            "accent_color": accent_color,
             "package": _serialize_package(pkg),
         }
     finally:
@@ -280,6 +299,8 @@ def register_runs_subcommands(
     demo_build = demo_sub.add_parser("build", help="Build a demo synchronously for a lead")
     demo_build.add_argument("lead_id", type=int, nargs="?", default=None, help="Lead ID")
     demo_build.add_argument("--lead-id", dest="lead_id_flag", type=int, default=None, help="Lead ID")
+    demo_build.add_argument("--playbook", default=None, help="Path to Playbook YAML file")
+    demo_build.add_argument("--template", default=None, help="Demo template ID override")
     add_json_flag(demo_build)
     demo_build.set_defaults(handler=_handle_demo_build)
 

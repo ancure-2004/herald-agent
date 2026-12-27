@@ -1,9 +1,12 @@
 from .demo_builder import (
+    DEFAULT_DEMO_TEMPLATE,
+    SUPPORTED_DEMO_TEMPLATES,
     DemoBuilder,
     DemoBuildResult,
     DemoEngineAdapter,
     LinkVerifierAdapter,
     WalkthroughRecorderAdapter,
+    resolve_demo_template,
 )
 from .factory_service import DemoFactoryService
 from .lead_factory import create_lead_package_and_facts
@@ -21,6 +24,9 @@ __all__ = [
     "DemoEngineAdapter",
     "LinkVerifierAdapter",
     "WalkthroughRecorderAdapter",
+    "DEFAULT_DEMO_TEMPLATE",
+    "SUPPORTED_DEMO_TEMPLATES",
+    "resolve_demo_template",
     "DemoFactoryService",
     "format_consultation_fee",
     "build_canonical_clinic_payload",

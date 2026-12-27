@@ -98,7 +98,15 @@ class _StubDemoBuilder:
     def __init__(self) -> None:
         self.called = False
 
-    def build_for_lead(self, db: Any, lead: Lead, *, hustle: Any = None) -> DemoBuildResult:
+    def build_for_lead(
+        self,
+        db: Any,
+        lead: Lead,
+        *,
+        hustle: Any = None,
+        template: str | None = None,
+        accent_color: str | None = None,
+    ) -> DemoBuildResult:
         self.called = True
         pkg = Package(
             lead_id=lead.id,
