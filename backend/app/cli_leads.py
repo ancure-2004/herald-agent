@@ -151,7 +151,7 @@ def _handle_leads_list(args: argparse.Namespace) -> dict[str, Any]:
     _ensure_tables()
     db = SessionLocal()
     try:
-        query = db.query(Lead)
+        query = db.query(Lead).filter(Lead.is_archived.is_(False))
         if args.status:
             query = query.filter(func.lower(Lead.status) == args.status.strip().lower())
         leads = query.order_by(Lead.id.desc()).all()
@@ -166,7 +166,7 @@ def _handle_leads_show(args: argparse.Namespace) -> dict[str, Any]:
     _ensure_tables()
     db = SessionLocal()
     try:
-        lead = db.query(Lead).filter(Lead.id == args.id).first()
+        lead = db.query(Lead).filter(Lead.id == args.id, Lead.is_archived.is_(False)).first()
         if lead is None:
             raise CLIError(message=f"Lead {args.id} not found", code="not_found", exit_code=1)
         return {"ok": True, "lead": _serialize_lead(lead)}
@@ -372,13 +372,12 @@ def _handle_leads_delete(args: argparse.Namespace) -> dict[str, Any]:
     _ensure_tables()
     db = SessionLocal()
     try:
-        lead = db.query(Lead).filter(Lead.id == args.id).first()
+        lead = db.query(Lead).filter(Lead.id == args.id, Lead.is_archived.is_(False)).first()
         if lead is None:
             raise CLIError(message=f"Lead {args.id} not found", code="not_found", exit_code=1)
-        deleted_id = lead.id
-        db.delete(lead)
+        lead.is_archived = True
         db.commit()
-        return {"ok": True, "deleted_id": deleted_id}
+        return {"ok": True, "deleted_id": lead.id, "archived": True}
     finally:
         db.close()
 
