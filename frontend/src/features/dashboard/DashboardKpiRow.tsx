@@ -2,6 +2,23 @@
 
 import React from "react";
 import { Building2, Clock, Send, Video } from "lucide-react";
+import { computeKpiDelta, type KpiDelta } from "./kpiDeltas";
+
+function DeltaBadge({ delta }: { delta: KpiDelta }) {
+  const colorClass =
+    delta.direction === "down"
+      ? "text-rose-600 dark:text-rose-400"
+      : delta.direction === "flat"
+        ? "text-slate-400 dark:text-zinc-500"
+        : "text-emerald-600 dark:text-emerald-400";
+
+  return (
+    <span className={`flex items-center gap-1 text-[9px] font-semibold ${colorClass}`}>
+      <span>{delta.label}</span>
+      <span className="text-slate-400 dark:text-zinc-500 font-normal">vs last 30d</span>
+    </span>
+  );
+}
 
 function BarcodeMeter({ percentage, totalBars = 9 }: { percentage: number; totalBars?: number }) {
   const filledBars = Math.max(1, Math.min(totalBars, Math.round((percentage / 100) * totalBars)));
@@ -32,6 +49,10 @@ interface DashboardKpiRowProps {
   walkthroughsPct: number;
   outreachPct: number;
   followUpPct: number;
+  totalDelta?: KpiDelta;
+  walkthroughsDelta?: KpiDelta;
+  outreachDelta?: KpiDelta;
+  followUpDelta?: KpiDelta;
 }
 
 export function DashboardKpiRow({
@@ -44,6 +65,10 @@ export function DashboardKpiRow({
   walkthroughsPct,
   outreachPct,
   followUpPct,
+  totalDelta = computeKpiDelta(0, 0),
+  walkthroughsDelta = computeKpiDelta(0, 0),
+  outreachDelta = computeKpiDelta(0, 0),
+  followUpDelta = computeKpiDelta(0, 0),
 }: DashboardKpiRowProps) {
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0">
@@ -66,10 +91,7 @@ export function DashboardKpiRow({
           )}
         </div>
         <div className="flex items-center justify-between pt-0.5 text-xs">
-          <span className="flex items-center gap-1 text-[9px] font-semibold text-emerald-600 dark:text-emerald-400">
-            <span>↑ 12%</span>
-            <span className="text-slate-400 dark:text-zinc-500 font-normal">vs last month</span>
-          </span>
+          <DeltaBadge delta={totalDelta} />
           <BarcodeMeter percentage={totalPct} />
         </div>
       </div>
@@ -86,10 +108,7 @@ export function DashboardKpiRow({
           {walkthroughsReady}
         </div>
         <div className="flex items-center justify-between pt-0.5 text-xs">
-          <span className="flex items-center gap-1 text-[9px] font-semibold text-emerald-600 dark:text-emerald-400">
-            <span>↑ 27%</span>
-            <span className="text-slate-400 dark:text-zinc-500 font-normal">vs last month</span>
-          </span>
+          <DeltaBadge delta={walkthroughsDelta} />
           <BarcodeMeter percentage={walkthroughsPct} />
         </div>
       </div>
@@ -106,10 +125,7 @@ export function DashboardKpiRow({
           {inOutreach}
         </div>
         <div className="flex items-center justify-between pt-0.5 text-xs">
-          <span className="flex items-center gap-1 text-[9px] font-semibold text-emerald-600 dark:text-emerald-400">
-            <span>↑ 8%</span>
-            <span className="text-slate-400 dark:text-zinc-500 font-normal">vs last month</span>
-          </span>
+          <DeltaBadge delta={outreachDelta} />
           <BarcodeMeter percentage={outreachPct} />
         </div>
       </div>
@@ -126,10 +142,7 @@ export function DashboardKpiRow({
           {needsFollowUp}
         </div>
         <div className="flex items-center justify-between pt-0.5 text-xs">
-          <span className="flex items-center gap-1 text-[9px] font-semibold text-emerald-600 dark:text-emerald-400">
-            <span>↑ 25%</span>
-            <span className="text-slate-400 dark:text-zinc-500 font-normal">vs last month</span>
-          </span>
+          <DeltaBadge delta={followUpDelta} />
           <BarcodeMeter percentage={followUpPct} />
         </div>
       </div>
