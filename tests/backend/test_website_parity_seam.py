@@ -120,10 +120,7 @@ def test_allowlist_contains_only_wave2_with_expiry() -> None:
     data = json.loads(ALLOWLIST_PATH.read_text(encoding="utf-8"))
     assert data.get("expires") == "2027-01-05"
     items = data.get("items", [])
-    assert isinstance(items, list) and len(items) > 0
-    for item in items:
-        assert item.get("expires") == "2027-01-05"
-        assert "wave 2" in item.get("reason", "").lower()
+    assert items == []
 
 
 def test_onboarding_e2e_workflow_parses_with_required_jobs() -> None:
@@ -136,3 +133,4 @@ def test_onboarding_e2e_workflow_parses_with_required_jobs() -> None:
     jobs = workflow.get("jobs", {})
     assert "fresh-clone-onboarding" in jobs
     assert "website-parity" in jobs
+    assert "npx-cli-package" in jobs

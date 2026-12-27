@@ -19,6 +19,7 @@ COPY backend/mcp_server.py /app/backend/mcp_server.py
 COPY backend/mcp_handlers_ops.py /app/backend/mcp_handlers_ops.py
 COPY backend/mcp_handlers_write.py /app/backend/mcp_handlers_write.py
 COPY backend/mcp_tools.py /app/backend/mcp_tools.py
+COPY playbooks /app/playbooks
 
 WORKDIR /app/backend
 RUN pip install --upgrade pip \
