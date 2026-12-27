@@ -6,15 +6,7 @@ from typing import Any, Dict, Iterator, Optional
 import httpx
 
 from app.core.exceptions import AINotConfiguredError, AIProviderError
-from app.services.ai_providers.base import LLMProvider
-
-# Default models
-GEMINI_DEFAULT_MODEL = "gemini-2.5-flash"
-GROQ_DEFAULT_MODEL = "llama-3.3-70b-versatile"
-LOCAL_CLI_DEFAULT_MODEL = "gemini-helium-low"
-
-
-
+from app.services.ai_providers.base import GEMINI_DEFAULT_MODEL, LLMProvider
 
 logger = logging.getLogger("personal_os.ai_service")
 
