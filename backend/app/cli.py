@@ -9,8 +9,10 @@ import sys
 from datetime import datetime, timezone
 from typing import Any, NoReturn
 
+from app.autopilot.runs.run_events import emit_run_event
 from app.cli_leads import register_leads_subcommand
 from app.cli_runs import register_runs_subcommands
+from app.cli_workflows import register_workflows_subcommands
 from app.db.session import Base, SessionLocal, engine
 from app.models.entities import Lead, OutboxItem
 from app.outbox import OutboxDispatcher
@@ -74,19 +76,28 @@ def _handle_outbox_list(args: argparse.Namespace) -> dict[str, Any]:
 def _handle_outbox_stage_batch(args: argparse.Namespace) -> dict[str, Any]:
     _ensure_tables()
     limit = max(1, int(args.limit))
+    channel = getattr(args, "channel", None)
     db = SessionLocal()
     try:
-        items = (
-            db.query(OutboxItem)
-            .filter(OutboxItem.status == "draft")
-            .order_by(OutboxItem.id.asc())
-            .limit(limit)
-            .all()
-        )
+        query = db.query(OutboxItem).filter(OutboxItem.status == "draft")
+        if channel:
+            query = query.filter(OutboxItem.channel == channel)
+        items = query.order_by(OutboxItem.id.asc()).limit(limit).all()
         for item in items:
             item.status = "pending_approval"
         db.commit()
-        return {"ok": True, "staged_count": len(items), "items": [_serialize_outbox(i) for i in items]}
+        emit_run_event(
+            event_type="outbox.stage_batch",
+            status="completed",
+            payload={"channel": channel, "staged_count": len(items), "dry_mode": True},
+        )
+        return {
+            "ok": True,
+            "dry_mode": True,
+            "channel": channel,
+            "staged_count": len(items),
+            "items": [_serialize_outbox(i) for i in items],
+        }
     finally:
         db.close()
 
@@ -120,6 +131,8 @@ def _handle_outbox_skip(args: argparse.Namespace) -> dict[str, Any]:
 
 def _handle_outbox_send(args: argparse.Namespace) -> dict[str, Any]:
     _ensure_tables()
+    channel = getattr(args, "channel", None)
+    dry_mode = True  # Dry mode is the safe default for CLI outbox sends.
     db = SessionLocal()
     try:
         if args.id is not None:
@@ -132,12 +145,10 @@ def _handle_outbox_send(args: argparse.Namespace) -> dict[str, Any]:
                 )
             items = [item]
         else:
-            items = (
-                db.query(OutboxItem)
-                .filter(OutboxItem.status == "approved")
-                .order_by(OutboxItem.id.asc())
-                .all()
-            )
+            query = db.query(OutboxItem).filter(OutboxItem.status == "approved")
+            if channel:
+                query = query.filter(OutboxItem.channel == channel)
+            items = query.order_by(OutboxItem.id.asc()).all()
         dispatcher = OutboxDispatcher()
         results = []
         now = datetime.now(timezone.utc)
@@ -164,7 +175,12 @@ def _handle_outbox_send(args: argparse.Namespace) -> dict[str, Any]:
                 item.error_message = res.reason or ""
             results.append({"id": item.id, "status": res.status, "reason": res.reason})
         db.commit()
-        return {"ok": True, "dispatched": results}
+        emit_run_event(
+            event_type="outbox.send",
+            status="completed",
+            payload={"channel": channel, "dispatched_count": len(results), "dry_mode": dry_mode},
+        )
+        return {"ok": True, "dry_mode": dry_mode, "channel": channel, "dispatched": results}
     finally:
         db.close()
 
@@ -211,6 +227,9 @@ def build_parser() -> _JSONArgumentParser:
     # discover & demo
     register_runs_subcommands(subparsers, _add_json_flag)
 
+    # record, runs & tracking
+    register_workflows_subcommands(subparsers, _add_json_flag)
+
     # outbox
     outbox = subparsers.add_parser("outbox", help="Manage outbox messages")
     outbox_sub = outbox.add_subparsers(dest="subcommand", required=True)
@@ -222,6 +241,12 @@ def build_parser() -> _JSONArgumentParser:
 
     outbox_stage = outbox_sub.add_parser("stage-batch", help="Stage draft items for approval")
     outbox_stage.add_argument("--limit", type=int, default=25, help="Maximum items to stage")
+    outbox_stage.add_argument(
+        "--channel",
+        choices=("whatsapp", "email", "instagram"),
+        default=None,
+        help="Filter by channel",
+    )
     _add_json_flag(outbox_stage)
     outbox_stage.set_defaults(handler=_handle_outbox_stage_batch)
 
@@ -237,6 +262,12 @@ def build_parser() -> _JSONArgumentParser:
 
     outbox_send = outbox_sub.add_parser("send", help="Send approved outbox item(s)")
     outbox_send.add_argument("--id", type=int, default=None, help="Specific outbox item ID")
+    outbox_send.add_argument(
+        "--channel",
+        choices=("whatsapp", "email", "instagram"),
+        default=None,
+        help="Filter by channel",
+    )
     _add_json_flag(outbox_send)
     outbox_send.set_defaults(handler=_handle_outbox_send)
 
