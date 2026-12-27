@@ -14,6 +14,7 @@ from app.cli_runs import register_runs_subcommands
 from app.db.session import Base, SessionLocal, engine
 from app.models.entities import Lead, OutboxItem
 from app.outbox import OutboxDispatcher
+from app.playbooks import register_playbook_subcommand
 
 
 class CLIError(Exception):
@@ -241,6 +242,9 @@ def build_parser() -> _JSONArgumentParser:
 
     # leads
     register_leads_subcommand(subparsers, _add_json_flag)
+
+    # playbook
+    register_playbook_subcommand(subparsers, _add_json_flag)
 
     # notify
     notify = subparsers.add_parser("notify", help="Manage notification channel listeners")
