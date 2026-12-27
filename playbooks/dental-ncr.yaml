@@ -1,0 +1,68 @@
+# Default Playbook recipe for Herald's built-in Delhi NCR Dental Clinics Hustle.
+# Reference: docs/specs/onboarding-parity-and-multi-niche.md (ADR 0005).
+
+name: dental-ncr
+description: >-
+  Discovers high-rated dental clinics in Delhi NCR without a working website,
+  builds tailored Demo Build previews, and stages human-approved WhatsApp outreach.
+
+discovery:
+  query: "dental clinic"
+  query_template: "{query} in {locality}, {city}, {country}"
+  city: "Delhi NCR"
+  country: "India"
+  localities:
+    - "Noida Sector 18"
+    - "Noida Sector 50"
+    - "Noida Sector 62"
+    - "South Delhi"
+    - "Gurugram"
+  filters:
+    require_no_website: true
+    require_whatsapp_mobile: true
+    min_rating: 4.0
+
+demo:
+  engine: dental
+  accent_color: "#0F766E"
+  accent_palette:
+    primary: "#0F766E"
+    secondary: "#134E4A"
+    surface: "#F0FDFA"
+  service_highlights:
+    - "General & Preventive Dentistry"
+    - "Cosmetic Smile Design"
+    - "Dental Implants & Root Canal Care"
+
+outreach:
+  default_channel: whatsapp
+  allowed_channels:
+    - whatsapp
+  draft_templates:
+    initial_pitch: >-
+      Hi {{lead_name}}, we noticed your clinic in {{locality}} does not have a live
+      website yet, so we put together a tailored preview for you: {{demo_url}}
+    followup_1: >-
+      Hi {{lead_name}}, checking in on the website preview we shared for your clinic
+      in {{locality}}. Would you like any changes to the layout or services?
+    followup_2: >-
+      Hi {{lead_name}}, quick reminder that your preview link ({{demo_url}}) will
+      expire soon. Reply anytime if you would like to keep it live.
+  followup_cadence:
+    - day_offset: 0
+      step: initial_pitch
+      label: "3 Demo Links + Walkthrough Video"
+    - day_offset: 3
+      step: followup_1
+      label: "Design Preference Check-in"
+    - day_offset: 7
+      step: followup_2
+      label: "Link Expiry Reminder"
+
+safety:
+  dry_mode: true
+  daily_caps:
+    whatsapp: 20
+    instagram: 0
+    email: 0
+  respect_dnc: true
