@@ -3,14 +3,18 @@ import logging
 from typing import Any, Dict, List, Optional
 
 from app.core.exceptions import AIProviderError
+from app.services.ai_providers.base import (
+    GEMINI_DEFAULT_MODEL as GEMINI_DEFAULT_MODEL,
+)
+from app.services.ai_providers.base import (
+    GROQ_DEFAULT_MODEL as GROQ_DEFAULT_MODEL,
+)
+from app.services.ai_providers.base import (
+    LOCAL_CLI_DEFAULT_MODEL as LOCAL_CLI_DEFAULT_MODEL,
+)
 from app.services.ai_providers.base import LLMProvider
 
 logger = logging.getLogger("personal_os.ai_service")
-
-# Default models
-GEMINI_DEFAULT_MODEL = "gemini-2.5-flash"
-GROQ_DEFAULT_MODEL = "llama-3.3-70b-versatile"
-LOCAL_CLI_DEFAULT_MODEL = "gemini-helium-low"
 
 
 
