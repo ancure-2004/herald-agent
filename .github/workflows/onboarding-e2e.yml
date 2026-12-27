@@ -81,6 +81,11 @@ jobs:
           docker compose exec -T backend python -m app.cli leads list --json
           docker compose exec -T backend python -m app.cli outbox list --json
           docker compose exec -T backend python -m app.cli notify listen --dry-check --json
+          docker compose exec -T backend python -m app.cli playbook list --json
+          docker compose exec -T backend python -m app.cli playbook validate /app/playbooks/dental-ncr.yaml --json
+          docker compose exec -T backend python -m app.cli runs list --json
+          docker compose exec -T backend python -m app.cli tracking stats --json
+          docker compose exec -T backend python -m app.cli record status --json
       - name: Tear down Docker Compose stack
         if: always()
         run: docker compose down -v
@@ -94,3 +99,26 @@ jobs:
           python-version: "3.12"
       - name: Check website-to-repo parity
         run: python scripts/check_website_parity.py
+
+  npx-cli-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run npx CLI unit tests
+        working-directory: packages/herald-agent
+        run: node --test test/cli.test.mjs
+      - name: Pack tarball and smoke-test via npx in temp dir
+        run: |
+          TARBALL=$(cd packages/herald-agent && npm pack --silent | tail -n 1)
+          TARBALL_PATH="$PWD/packages/herald-agent/$TARBALL"
+          TMP_DIR=$(mktemp -d)
+          trap 'rm -rf "$TMP_DIR" "$TARBALL_PATH"' EXIT
+          npx --yes --package="$TARBALL_PATH" herald-agent doctor --json | node -e 'const d = JSON.parse(require("fs").readFileSync(0, "utf8")); if (!d || typeof d !== "object") process.exit(1);'
+          npx --yes --package="$TARBALL_PATH" herald-agent init --dir "$TMP_DIR/herald" --non-interactive
+          grep -q "DRY_MODE=true" "$TMP_DIR/herald/.env"
+      - name: Verify npm publish dry-run
+        working-directory: packages/herald-agent
+        run: npm publish --dry-run

@@ -1,17 +1,4 @@
 {
   "expires": "2027-01-05",
-  "items": [
-    {
-      "kind": "cli_command",
-      "value": "herald hustle",
-      "reason": "Wave 2 multi-niche hustle management CLI command",
-      "expires": "2027-01-05"
-    },
-    {
-      "kind": "cli_command",
-      "value": "herald playbook",
-      "reason": "Wave 2 YAML playbook CLI command",
-      "expires": "2027-01-05"
-    }
-  ]
+  "items": []
 }
