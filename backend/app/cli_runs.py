@@ -10,8 +10,10 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.autopilot.runs.runner import resolve_discovery_params
 from app.db.session import Base, SessionLocal, engine
 from app.models.entities import Lead, Package, RunLog
+from app.playbooks import PlaybookError
 
 
 def _cli_error(message: str, code: str = "cli_error", exit_code: int = 1) -> Exception:
@@ -72,6 +74,18 @@ def _build_demo_builder() -> Any:
 
 
 def _handle_discover_run(args: argparse.Namespace) -> dict[str, Any]:
+    playbook_path = getattr(args, "playbook", None)
+    query_override = getattr(args, "query", None)
+    city_override = getattr(args, "city", None)
+    try:
+        playbook, effective_query, effective_city = resolve_discovery_params(
+            playbook_path=playbook_path,
+            query_override=query_override,
+            city_override=city_override,
+        )
+    except PlaybookError as exc:
+        raise _cli_error(message=exc.message, code=exc.code, exit_code=1) from exc
+
     _ensure_tables()
     db = SessionLocal()
     try:
@@ -89,7 +103,14 @@ def _handle_discover_run(args: argparse.Namespace) -> dict[str, Any]:
         run = RunLog(
             job_type="discover",
             status="running",
-            trace_logs=[{"query": args.query, "dry_mode": True}] if args.query else [{"dry_mode": True}],
+            trace_logs=[
+                {
+                    "playbook": playbook.name,
+                    "query": effective_query,
+                    "city": effective_city,
+                    "dry_mode": True,
+                }
+            ],
         )
         db.add(run)
         db.commit()
@@ -97,10 +118,9 @@ def _handle_discover_run(args: argparse.Namespace) -> dict[str, Any]:
 
         try:
             discovery_engine = _build_discovery_engine(db)
-            query = (args.query or "").strip()
             result = discovery_engine.run(
-                locality=query or "Delhi NCR",
-                category="clinic",
+                locality=effective_city,
+                category=effective_query,
                 target_count=5,
             )
             passed = len(result.verified_leads)
@@ -115,7 +135,9 @@ def _handle_discover_run(args: argparse.Namespace) -> dict[str, Any]:
             return {
                 "ok": True,
                 "run": _serialize_run(run),
-                "query": args.query,
+                "playbook": playbook.name,
+                "query": effective_query,
+                "city": effective_city,
                 "dry_mode": True,
                 "summary": {
                     "verified_count": passed,
@@ -241,7 +263,9 @@ def register_runs_subcommands(
     discover_sub = discover.add_subparsers(dest="subcommand", required=True)
 
     discover_run = discover_sub.add_parser("run", help="Run a discovery batch synchronously")
+    discover_run.add_argument("--playbook", default=None, help="Path to Playbook YAML file")
     discover_run.add_argument("--query", default=None, help="Search query override")
+    discover_run.add_argument("--city", default=None, help="City override")
     add_json_flag(discover_run)
     discover_run.set_defaults(handler=_handle_discover_run)
 
