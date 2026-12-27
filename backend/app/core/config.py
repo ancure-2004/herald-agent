@@ -4,6 +4,8 @@
 # would fall back to the hardcoded default without this explicit call.
 from pathlib import Path
 
+from pydantic import ValidationInfo
+
 BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
 
 try:
@@ -15,7 +17,7 @@ except ImportError:
 from functools import lru_cache  # noqa: E402
 from typing import Annotated, List, Optional  # noqa: E402
 
-from pydantic import Field, ValidationInfo, field_validator  # noqa: E402
+from pydantic import Field, field_validator  # noqa: E402
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict  # noqa: E402
 
 MONOREPO_ROOT = BACKEND_DIR.parent
