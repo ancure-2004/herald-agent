@@ -1,6 +1,7 @@
 import logging
 from datetime import datetime, timezone
-from typing import Any, Callable, Dict, List, Optional
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from sqlalchemy.orm import Session
 
@@ -26,6 +27,7 @@ from app.autopilot.settings import get_autopilot_settings
 from app.autopilot.types import Candidate, RunOptions, VerifiedCandidate
 from app.db.schema_migrations import ensure_schema_columns
 from app.models.entities import Hustle, Lead, RunLog, Stage
+from app.playbooks import Playbook, default_playbooks_dir, load_playbook
 from app.services import emit_pipeline_step, set_autopilot_running
 
 logger = logging.getLogger("personal_os.autopilot.runner")
@@ -39,13 +41,45 @@ def ensure_lead_schema(db: Session) -> None:
         logger.debug("ensure_lead_schema migration notice: %s", e)
 
 
+def resolve_discovery_params(
+    playbook_path: str | Path | None = None,
+    query_override: str | None = None,
+    city_override: str | None = None,
+) -> Tuple[Playbook, str, str]:
+    """Load the active Playbook (defaulting to dental-ncr.yaml) and resolve query/city."""
+    default_path = default_playbooks_dir() / "dental-ncr.yaml"
+    playbook = load_playbook(playbook_path) if playbook_path else load_playbook(default_path)
+    query = (query_override or "").strip() or playbook.discovery.query
+    city = (city_override or "").strip() or playbook.discovery.city
+    return playbook, query, city
+
+
+def format_discovery_query(playbook: Playbook, query: str, locality_label: str, city: str) -> str:
+    """Format the discovery search query from the Playbook template."""
+    return playbook.discovery.query_template.format(
+        query=query,
+        locality=locality_label,
+        city=city,
+        country=playbook.discovery.country,
+    )
+
+
 def execute_autopilot_run(
     db: Session,
     options: RunOptions,
     hustle: Hustle,
     log_cb: Optional[Callable[[str], None]] = None,
+    *,
+    playbook_path: Optional[str] = None,
+    query_override: Optional[str] = None,
+    city_override: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Thin master coordinator executing Autopilot stages with lifecycle and single-flight guards."""
+    playbook, effective_query, effective_city = resolve_discovery_params(
+        playbook_path=playbook_path,
+        query_override=query_override,
+        city_override=city_override,
+    )
     settings = get_autopilot_settings()
     ensure_lead_schema(db)
     QuotaGuard.ensure_schema(db)
@@ -91,7 +125,7 @@ def execute_autopilot_run(
 
     try:
         locality = resolve_locality(options.locality)
-        query = f"dental clinic in {locality.label}, Delhi NCR, India"
+        query = format_discovery_query(playbook, effective_query, locality.label, effective_city)
 
         # Discovery & Verification loop: probe across preset localities until target_count is reached
         search_prov = DDGSSearchProvider()
@@ -111,7 +145,7 @@ def execute_autopilot_run(
                 break
             if attempt > 0:
                 locality = resolve_locality(None)
-                query = f"dental clinic in {locality.label}, Delhi NCR, India"
+                query = format_discovery_query(playbook, effective_query, locality.label, effective_city)
                 ctx.emit(
                     f"[WATERFALL] Target not yet met ({len(verified)}/{options.target_count}). "
                     f"Advancing discovery to next preset: '{locality.label}'..."
