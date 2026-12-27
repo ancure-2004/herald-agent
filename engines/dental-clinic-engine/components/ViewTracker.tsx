@@ -5,7 +5,7 @@ import { isRecorderUrl, sendTrackingBeacon } from "@/lib/tracking";
 
 interface ViewTrackerProps {
   slug: string;
-  design: "modern" | "premium" | "warm" | "switcher";
+  design: "modern" | "premium" | "warm" | "switcher" | "generic-local";
 }
 
 export { isRecorderUrl };
