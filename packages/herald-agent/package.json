@@ -1,0 +1,20 @@
+{
+  "name": "herald-agent",
+  "version": "0.1.0",
+  "description": "Thin lifecycle CLI for Herald (init, start, update, doctor)",
+  "type": "module",
+  "bin": {
+    "herald-agent": "bin/herald-agent.mjs"
+  },
+  "files": [
+    "bin/herald-agent.mjs",
+    "package.json"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/cli.test.mjs"
+  },
+  "license": "MIT"
+}
