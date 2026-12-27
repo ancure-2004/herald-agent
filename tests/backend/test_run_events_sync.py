@@ -4,10 +4,11 @@ import sqlite3
 import time
 from pathlib import Path
 
+from fastapi.testclient import TestClient
+
 from app.autopilot.runs.run_events import emit_run_event, list_run_events
 from app.main import app
 from app.services import SSE_SUBSCRIBERS
-from fastapi.testclient import TestClient
 
 
 def test_emit_run_event_persists_wal_and_ignores_unreachable_api(tmp_path: Path, monkeypatch):
