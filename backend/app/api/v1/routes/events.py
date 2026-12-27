@@ -1,24 +1,45 @@
-from typing import Any, Optional
+import json
+from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Body, Depends, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
+from app.autopilot.runs.run_events import list_run_events
 from app.controllers.events_controller import EventsController
+from app.services import broadcast_sse
 
 router = APIRouter(tags=["Events & Telemetry"])
 
 
+def _event_stream(since_event_id: Optional[int] = None):
+    gen = EventsController.subscribe_sse()
+    try:
+        yield next(gen)
+    except StopIteration:
+        return
+    for row in list_run_events(since_id=since_event_id):
+        yield f"event: run_event\ndata: {json.dumps(row)}\n\n"
+    yield from gen
+
+
 @router.get("/events")
 @router.get("/events/stream")
-def stream_events():
-    """Server-Sent Events endpoint streaming pipeline progress and agent logs."""
+def stream_events(since_event_id: Optional[int] = Query(None)):
+    """Server-Sent Events endpoint streaming pipeline progress, run events, and agent logs."""
     return StreamingResponse(
-        EventsController.subscribe_sse(),
+        _event_stream(since_event_id=since_event_id),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "Connection": "keep-alive"},
     )
+
+
+@router.post("/events/notify")
+def notify_run_event(event: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
+    """Receive an optional non-blocking run event ping and broadcast it to SSE subscribers."""
+    broadcast_sse("run_event", event)
+    return {"status": "notified", "event_id": event.get("id")}
 
 
 @router.post("/terminal/clear")
