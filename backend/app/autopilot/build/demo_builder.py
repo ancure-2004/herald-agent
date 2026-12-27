@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Callable, Optional, Protocol, runtime_checkable
 
 from sqlalchemy.orm import Session
@@ -14,6 +15,38 @@ from app.autopilot.recording.video_verifier import (
     verify_walkthrough_video,
 )
 from app.models.entities import Lead, Package
+from app.playbooks import Playbook, PlaybookError, load_playbook
+
+SUPPORTED_DEMO_TEMPLATES: tuple[str, ...] = ("dental", "generic-local")
+DEFAULT_DEMO_TEMPLATE = "dental"
+
+
+def resolve_demo_template(
+    *,
+    playbook_path: Optional[str | Path] = None,
+    template_override: Optional[str] = None,
+) -> tuple[str, Optional[str], Optional[Playbook]]:
+    """Resolve demo template ID and accent color from override -> Playbook -> default.
+
+    Raises PlaybookError if the Playbook cannot be loaded or the template ID is unknown.
+    """
+    playbook: Optional[Playbook] = None
+    if playbook_path is not None:
+        playbook = load_playbook(playbook_path)
+    raw_template = (
+        template_override
+        if template_override is not None and template_override.strip()
+        else (playbook.demo.engine if playbook is not None else DEFAULT_DEMO_TEMPLATE)
+    )
+    template_id = raw_template.strip()
+    if template_id not in SUPPORTED_DEMO_TEMPLATES:
+        supported = ", ".join(SUPPORTED_DEMO_TEMPLATES)
+        raise PlaybookError(
+            f"Unknown demo template '{template_id}'. Supported templates: {supported}",
+            code="invalid_template",
+        )
+    accent_color = playbook.demo.accent_color if playbook is not None else None
+    return template_id, accent_color, playbook
 
 SelfCheckFn = Callable[[dict[str, Any], Optional[list[str]]], tuple[bool, dict[str, Any]]]
 VideoVerifierFn = Callable[[str], VideoVerificationResult]
@@ -88,11 +121,17 @@ class DemoBuilder:
         lead: Lead,
         *,
         hustle: Optional[Any] = None,
+        template: Optional[str] = None,
+        accent_color: Optional[str] = None,
     ) -> DemoBuildResult:
         """Run the full Demo Build pipeline for a single Lead."""
         generated = self.demo_engine.generate_demo(lead, hustle=hustle)
         preview_urls = dict(generated.get("preview_urls") or {})
         payload = dict(generated.get("payload") or {})
+        if template is not None:
+            payload["template"] = template
+        if accent_color is not None:
+            payload["accent_color"] = accent_color
         verified_sources = list(generated.get("verified_sources") or [])
 
         passed, report = self.self_check_fn(payload, verified_sources)
