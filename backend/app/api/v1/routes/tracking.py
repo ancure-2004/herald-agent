@@ -1,6 +1,6 @@
 from typing import Any, Dict
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
@@ -22,5 +22,9 @@ def get_public_clinic_package(slug: str, db: Session = Depends(get_db)) -> Dict[
 
 @router.post("/public/track")
 @router.post("/tracking/event")
-def track_demo_event(payload: TrackingEventCreate, db: Session = Depends(get_db)) -> Dict[str, Any]:
-    return TrackingController.track_demo_event(db, payload)
+def track_demo_event(
+    payload: TrackingEventCreate,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    return TrackingController.track_demo_event(db, payload, request=request)
