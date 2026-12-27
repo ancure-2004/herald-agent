@@ -143,23 +143,15 @@ def _load_import_rows(file_path: Path) -> list[dict[str, Any]]:
             return [row for row in data["leads"] if isinstance(row, dict)]
         if isinstance(data, list):
             return [row for row in data if isinstance(row, dict)]
-        raise CLIError(
-            message="JSON import must be a list of lead objects or {\"leads\": [...]}",
-            code="invalid_file",
-            exit_code=1,
-        )
-    raise CLIError(
-        message=f"Unsupported import format '{suffix}'. Use .csv or .json.",
-        code="invalid_file",
-        exit_code=1,
-    )
+        raise CLIError(message="JSON import must be a list of lead objects or {\"leads\": [...]}", code="invalid_file", exit_code=1)
+    raise CLIError(message=f"Unsupported import format '{suffix}'. Use .csv or .json.", code="invalid_file", exit_code=1)
 
 
 def _handle_leads_list(args: argparse.Namespace) -> dict[str, Any]:
     _ensure_tables()
     db = SessionLocal()
     try:
-        query = db.query(Lead)
+        query = db.query(Lead).filter(Lead.is_archived.is_(False))
         if args.status:
             query = query.filter(func.lower(Lead.status) == args.status.strip().lower())
         leads = query.order_by(Lead.id.desc()).all()
@@ -174,7 +166,7 @@ def _handle_leads_show(args: argparse.Namespace) -> dict[str, Any]:
     _ensure_tables()
     db = SessionLocal()
     try:
-        lead = db.query(Lead).filter(Lead.id == args.id).first()
+        lead = db.query(Lead).filter(Lead.id == args.id, Lead.is_archived.is_(False)).first()
         if lead is None:
             raise CLIError(message=f"Lead {args.id} not found", code="not_found", exit_code=1)
         return {"ok": True, "lead": _serialize_lead(lead)}
@@ -342,6 +334,54 @@ def _handle_leads_dnc(args: argparse.Namespace) -> dict[str, Any]:
         db.close()
 
 
+def _handle_leads_update(args: argparse.Namespace) -> dict[str, Any]:
+    from app.cli import CLIError
+
+    _ensure_tables()
+    db = SessionLocal()
+    try:
+        lead = db.query(Lead).filter(Lead.id == args.id).first()
+        if lead is None:
+            raise CLIError(message=f"Lead {args.id} not found", code="not_found", exit_code=1)
+        if args.name is not None:
+            if not (name := args.name.strip()):
+                raise CLIError(message="Lead name cannot be empty", code="invalid_arguments", exit_code=2)
+            lead.name = name
+        if args.phone is not None:
+            if not (norm_phone := normalize_phone(args.phone)):
+                raise CLIError(message="Valid phone number is required", code="invalid_arguments", exit_code=2)
+            lead.primary_phone = norm_phone
+        for arg, attr, nullable in (
+            ("status", "status", False), ("email", "email", True),
+            ("locality", "locality", False), ("city", "city", False), ("notes", "next_action", False),
+        ):
+            if (val := getattr(args, arg)) is not None:
+                setattr(lead, attr, (val.strip() or None) if nullable else val.strip())
+        db.commit()
+        db.refresh(lead)
+        return {"ok": True, "lead": _serialize_lead(lead)}
+    finally:
+        db.close()
+
+
+def _handle_leads_delete(args: argparse.Namespace) -> dict[str, Any]:
+    from app.cli import CLIError
+
+    if not args.yes:
+        raise CLIError(message="Refusing to delete lead without --yes", code="confirmation_required", exit_code=2)
+    _ensure_tables()
+    db = SessionLocal()
+    try:
+        lead = db.query(Lead).filter(Lead.id == args.id, Lead.is_archived.is_(False)).first()
+        if lead is None:
+            raise CLIError(message=f"Lead {args.id} not found", code="not_found", exit_code=1)
+        lead.is_archived = True
+        db.commit()
+        return {"ok": True, "deleted_id": lead.id, "archived": True}
+    finally:
+        db.close()
+
+
 def register_leads_subcommand(
     subparsers: Any,
     add_json_flag: Callable[[argparse.ArgumentParser], None],
@@ -387,3 +427,20 @@ def register_leads_subcommand(
     leads_dnc.add_argument("id_or_phone", help="Lead ID or phone number")
     add_json_flag(leads_dnc)
     leads_dnc.set_defaults(handler=_handle_leads_dnc)
+
+    leads_update = leads_sub.add_parser("update", help="Update a lead by ID")
+    leads_update.add_argument("id", type=int, help="Lead ID")
+    for flag, help_text in (
+        ("--status", "New lead status"), ("--name", "New lead name"), ("--phone", "New lead phone number"),
+        ("--email", "New lead email"), ("--locality", "New locality"), ("--city", "New city"),
+        ("--notes", "Notes / next action"),
+    ):
+        leads_update.add_argument(flag, default=None, help=help_text)
+    add_json_flag(leads_update)
+    leads_update.set_defaults(handler=_handle_leads_update)
+
+    leads_delete = leads_sub.add_parser("delete", help="Delete a lead by ID")
+    leads_delete.add_argument("id", type=int, help="Lead ID")
+    leads_delete.add_argument("--yes", action="store_true", help="Confirm destructive deletion")
+    add_json_flag(leads_delete)
+    leads_delete.set_defaults(handler=_handle_leads_delete)
