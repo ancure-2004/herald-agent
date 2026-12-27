@@ -7,10 +7,14 @@ import { createRequire } from "node:module";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const engineRoot = path.resolve(__dirname, "..");
+const repoRoot = path.resolve(engineRoot, "..", "..");
 const registryPath = path.join(engineRoot, "lib", "template-registry.tsx");
 
 function loadRegistry() {
-  const require = createRequire(import.meta.url);
+  const hasEngineModules = fs.existsSync(path.join(engineRoot, "node_modules", "typescript"));
+  const require = createRequire(
+    hasEngineModules ? import.meta.url : path.join(repoRoot, "frontend", "package.json")
+  );
   const ts = require("typescript");
   const React = require("react");
   const { renderToStaticMarkup } = require("react-dom/server");
