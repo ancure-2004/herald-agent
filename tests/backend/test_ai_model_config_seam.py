@@ -10,7 +10,6 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app.core.config import Settings, get_settings  # noqa: E402
-from app.services.ai_providers import base as ai_base  # noqa: E402
 
 AI_ENV_KEYS = (
     "HERALD_AI_PROVIDER",
@@ -80,6 +79,7 @@ def test_ai_providers_base_reads_defaults_from_config(monkeypatch: pytest.Monkey
     monkeypatch.setenv("HERALD_GROQ_MODEL", "groq-seam-test")
     monkeypatch.setenv("HERALD_LOCAL_CLI_MODEL", "local-seam-test")
     get_settings.cache_clear()
+    ai_base = importlib.import_module("app.services.ai_providers.base")
     try:
         reloaded = importlib.reload(ai_base)
         assert reloaded.GEMINI_DEFAULT_MODEL == "gemini-seam-test"
