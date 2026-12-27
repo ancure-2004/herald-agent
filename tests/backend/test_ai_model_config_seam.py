@@ -9,8 +9,6 @@ BACKEND_DIR = REPO_ROOT / "backend"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from app.core.config import Settings, get_settings  # noqa: E402
-
 AI_ENV_KEYS = (
     "HERALD_AI_PROVIDER",
     "HERALD_GEMINI_MODEL",
@@ -33,9 +31,13 @@ def _clear_ai_env(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv(key, raising=False)
 
 
+def _load_config():
+    return importlib.import_module("app.core.config")
+
+
 def test_ai_model_config_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     _clear_ai_env(monkeypatch)
-    settings = Settings(_env_file=None)
+    settings = _load_config().Settings(_env_file=None)
 
     for key, expected in EXPECTED_DEFAULTS.items():
         assert getattr(settings, key) == expected
@@ -53,7 +55,7 @@ def test_ai_model_config_env_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     for key, value in custom.items():
         monkeypatch.setenv(key, value)
 
-    settings = Settings(_env_file=None)
+    settings = _load_config().Settings(_env_file=None)
 
     for key, expected in custom.items():
         assert getattr(settings, key) == expected
@@ -67,7 +69,7 @@ def test_ai_model_config_blank_env_falls_back_to_default(
     for key in AI_ENV_KEYS:
         monkeypatch.setenv(key, blank_value)
 
-    settings = Settings(_env_file=None)
+    settings = _load_config().Settings(_env_file=None)
 
     for key, expected in EXPECTED_DEFAULTS.items():
         assert getattr(settings, key) == expected
@@ -78,6 +80,7 @@ def test_ai_providers_base_reads_defaults_from_config(monkeypatch: pytest.Monkey
     monkeypatch.setenv("HERALD_GEMINI_MODEL", "gemini-seam-test")
     monkeypatch.setenv("HERALD_GROQ_MODEL", "groq-seam-test")
     monkeypatch.setenv("HERALD_LOCAL_CLI_MODEL", "local-seam-test")
+    get_settings = _load_config().get_settings
     get_settings.cache_clear()
     ai_base = importlib.import_module("app.services.ai_providers.base")
     try:
