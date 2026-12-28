@@ -9,7 +9,8 @@
 
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3B82F6?style=for-the-badge" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/python-3.14-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.14" />
+    <a href="https://www.npmjs.com/package/herald-agent"><img src="https://img.shields.io/npm/v/herald-agent?style=for-the-badge&color=CB3837&logo=npm&logoColor=white" alt="npm herald-agent" /></a>
+    <img src="https://img.shields.io/badge/python-3.12%20--%203.14-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.12-3.14" />
     <img src="https://img.shields.io/badge/next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js 16" />
     <img src="https://img.shields.io/badge/docker-compose-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker Compose" />
     <img src="https://img.shields.io/badge/MCP-v2.0.0-10B981?style=for-the-badge" alt="MCP v2.0.0" />
@@ -40,8 +41,8 @@ Herald is a **CLI-first, local-first outreach and multi-agent operations engine*
 Local service businesses lose high-intent customers every day because they have no working website. Herald turns that entire prospecting-to-demo-to-outreach loop into a **local-first, deterministic, human-in-the-loop operations engine** that runs on your own machine with your own keys.
 
 Our long-term vision ([docs/vision.md](docs/vision.md)) is a **CLI-first autonomous growth engine**:
-- **CLI-first by design:** Every core operation (discovery, demo builds, outbox dispatch, and diagnostics) is built to run cleanly from the terminal with **Herald CLI**, making it scriptable, headless-ready, and easy to wrap into future `npx` or desktop packages.
-- **Proof before pitch:** Every prospect gets 3 tailored live demo themes (`/modern`, `/premium`, `/warm`) plus a 9:16 mobile walkthrough video before a single message is queued.
+- **CLI-first by design:** Every core operation (discovery, demo builds, recording, outbox dispatch, playbooks, and diagnostics) runs cleanly from the terminal with **Herald CLI**, paired with the `npx herald-agent` lifecycle CLI (`init`, `start`, `update`, `doctor`).
+- **Proof before pitch:** Every prospect gets 3 tailored live demo themes (`/modern`, `/premium`, `/warm`) from pluggable templates (`engines/`) plus a 9:16 mobile walkthrough video before a single message is queued.
 - **Human-in-the-loop safety:** Database-persisted Dry Mode, per-channel daily caps, Do-Not-Contact (DNC) guards, and 1-tap approval in the UI, Slack, or Ask & Do AI.
 
 | Capability | What it gives you |
@@ -56,6 +57,17 @@ Our long-term vision ([docs/vision.md](docs/vision.md)) is a **CLI-first autonom
 
 ## Quickstart
 
+### npx CLI Quickstart (Recommended)
+
+Requires **Node.js 20+**. `init` auto-detects Docker or local Python/Node and writes `DRY_MODE=true` to `.env` by default:
+
+```bash
+npx herald-agent init
+npx herald-agent start
+npx herald-agent update
+npx herald-agent doctor
+```
+
 ### Docker Quickstart
 
 ```bash
@@ -67,7 +79,10 @@ docker compose up -d --build
 
 - **Frontend UI:** `http://localhost:3000`
 - **Backend API:** `http://localhost:8000`
+- **Demo Engine:** `http://localhost:3001`
 - **Swagger Docs:** `http://localhost:8000/docs`
+
+Pre-built container images are also published to GitHub Container Registry (GHCR) via `.github/workflows/release.yml`.
 
 Optional SearXNG research profile:
 ```bash
@@ -76,7 +91,7 @@ docker compose --profile research up -d --build
 
 ### Local One-Command Launch
 
-Requires **Node.js 20+** and **Python 3.14** (or 3.12+):
+Requires **Node.js 20+** and **Python 3.12-3.14**:
 
 ```bash
 git clone https://github.com/ancure-2004/herald-agent.git
@@ -159,7 +174,8 @@ Herald is designed around one unified **FastAPI Operations Engine** backed by SQ
 
 ## Herald CLI, MCP & Safety
 
-- **Herald CLI (Primary Automation Surface):** Built to be the fastest way to operate Herald—trigger discovery runs, batch-build demos, inspect the outbox, and check system health straight from your terminal, laying the foundation for standalone `npx` CLI distribution.
+- **`npx herald-agent` (Lifecycle CLI):** Zero-dependency npm package (`packages/herald-agent`) for `init`, `start`, `update`, and `doctor` - auto-detecting Docker or local Python/Node with `DRY_MODE=true` by default.
+- **`herald` CLI (Operations Surface):** Fast terminal control over `discover`, `leads`, `demo`, `record`, `outbox`, `playbook`, `runs`, and `tracking` - backed by YAML playbooks (`playbooks/`) and pluggable templates (`engines/`).
 - **MCP v2.0.0 (`backend/mcp_server.py`):** Exposes 11 structured tools (`add_lead`, `bulk_add_leads`, `send_message`, and more) over `stdio` JSON-RPC 2.0 to Antigravity, Claude Code, and Cursor.
 - **Safety Invariants (`backend/app/safety.py`):**
   - Cross-process single-flight lock on `runs` (concurrent triggers return `409 Conflict`).
@@ -188,8 +204,10 @@ herald-agent/
 │       ├── app/             # Next.js App Router views
 │       ├── components/      # Shared UI & modals
 │       └── features/        # Management, Cockpit, Inbox & Settings
-├── engines/                 # Next.js demo site template engine
-├── docker/                  # Backend & Frontend Dockerfiles
+├── engines/                 # Pluggable demo site template engine & recorder
+├── packages/herald-agent/   # Zero-dependency npx lifecycle CLI (init/start/update/doctor)
+├── playbooks/               # YAML niche playbook recipes (e.g. dental-ncr.yaml)
+├── docker/                  # Backend, Frontend & Demo Engine Dockerfiles
 ├── docs/                    # Architecture, guides & vision
 ├── tests/                   # Backend, E2E & UI verification suites
 ├── docker-compose.yml       # Full-stack local container setup
