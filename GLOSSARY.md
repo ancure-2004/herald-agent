@@ -48,6 +48,14 @@ _Avoid_: Unsubscribed, blocked, muted
 A safe execution mode that simulates **Outbox** dispatch without sending real external messages.
 _Avoid_: Test mode, sandbox, mock mode
 
+**Live Mode**:
+An explicit opt-in execution mode (`--live`) that dispatches approved **Outbox** messages to real external recipients through a **Channel Transport** while enforcing daily caps and **Do-Not-Contact (DNC)** checks.
+_Avoid_: Real mode, prod mode, send mode
+
+**Channel Transport**:
+A pluggable delivery adapter behind the **Outbox** that transmits an approved message over a specific channel such as WhatsApp, Email, or Instagram.
+_Avoid_: Sender script, driver, webhook
+
 **Notification Channel**:
 A pluggable delivery interface (such as Slack Socket Mode) that sends outreach approval requests and reply alerts to the operator.
 _Avoid_: Webhook, bot, alert service
