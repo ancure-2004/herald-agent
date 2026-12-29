@@ -1,3 +1,4 @@
+import inspect
 import logging
 import re
 from typing import Any, Dict, List, Optional, Tuple
@@ -60,6 +61,28 @@ def _has_entity_evidence(
     return False, "No entity evidence for official website"
 
 
+def _call_search_provider(
+    search_provider: WebSearchProvider,
+    query: str,
+    max_results: int = 8,
+    db: Optional[Session] = None,
+    bypass_cache: bool = False,
+) -> List[Dict[str, Any]]:
+    sig = inspect.signature(search_provider.search)
+    params = sig.parameters
+    has_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
+    kwargs: Dict[str, Any] = {"query": query}
+    if "max_results" in params or has_var_kw:
+        kwargs["max_results"] = max_results
+    elif "num_results" in params:
+        kwargs["num_results"] = max_results
+    if "db" in params or has_var_kw:
+        kwargs["db"] = db
+    if "bypass_cache" in params or has_var_kw:
+        kwargs["bypass_cache"] = bypass_cache
+    return search_provider.search(**kwargs)
+
+
 def check_candidate_website(
     candidate: Candidate,
     search_provider: Optional[WebSearchProvider],
@@ -98,7 +121,8 @@ def check_candidate_website(
 
     try:
         q1 = f'"{clean_name}" {locality_label} dental'
-        results_q1 = search_provider.search(
+        results_q1 = _call_search_provider(
+            search_provider,
             query=q1,
             max_results=8,
             db=db,
@@ -131,7 +155,8 @@ def check_candidate_website(
         # If Q1 inconclusive and phone available, run Q2
         if last10_phone:
             q2 = f'"{last10_phone}"'
-            results_q2 = search_provider.search(
+            results_q2 = _call_search_provider(
+                search_provider,
                 query=q2,
                 max_results=8,
                 db=db,
