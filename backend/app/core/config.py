@@ -156,6 +156,16 @@ class Settings(BaseSettings):
     RATE_LIMIT_DEFAULT: str = Field(default="120/minute", description="Default rate limit per client IP")
     RATE_LIMIT_EXPENSIVE: str = Field(default="20/minute", description="Stricter rate limit for expensive/write ops")
 
+    # Tracking Exclusions
+    TRACKING_EXCLUDED_IPS: str = Field(
+        default="",
+        description="Comma-separated IP addresses excluded from demo view tracking",
+    )
+    TRACKING_EXCLUDED_FINGERPRINTS: str = Field(
+        default="",
+        description="Comma-separated device fingerprints excluded from demo view tracking",
+    )
+
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def assemble_cors_origins(cls, v: object) -> List[str]:
