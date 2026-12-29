@@ -34,7 +34,7 @@ def discover_leads(
     testing_mode: bool = False,
     async_mode: bool = False,
 ) -> Dict[str, Any]:
-    from app.autopilot.discovery.service import DiscoveryService
+    from app.autopilot.discovery import DiscoveryService
 
     if testing_mode:
         target_count = min(target_count, 2)
@@ -67,14 +67,15 @@ def discover_leads(
         db.commit()
         db.refresh(run_log)
 
+        run_log_id = run_log.id
         try:
-            JobManager.acquire_single_flight(run_log.id)
+            JobManager.acquire_single_flight(run_log_id)
         except HTTPException:
             run_log.status = "conflict"
             db.commit()
             raise
 
-        set_autopilot_running(True, run_id=run_log.id)
+        set_autopilot_running(True, run_id=run_log_id)
 
         def _bg_worker():
             with __import__("app.services.pipeline_service", fromlist=["SessionLocal"]).SessionLocal() as bg_db:
@@ -86,12 +87,12 @@ def discover_leads(
                         locality=locality,
                         testing_mode=testing_mode,
                         log_cb=lambda msg: emit_terminal_log("DISCOVERY", msg),
-                        existing_run_log_id=run_log.id,
+                        existing_run_log_id=run_log_id,
                     )
                 except Exception as ex:
                     logger.error("Async discovery run failed: %s", ex)
                     try:
-                        rl = bg_db.query(RunLog).filter(RunLog.id == run_log.id).first()
+                        rl = bg_db.query(RunLog).filter(RunLog.id == run_log_id).first()
                         if rl and rl.status == "running":
                             rl.status = "failed"
                             rl.finished_at = datetime.now(timezone.utc)
@@ -100,8 +101,8 @@ def discover_leads(
                     except Exception:
                         pass
                 finally:
-                    JobManager.release_single_flight(run_log.id)
-                    set_autopilot_running(False, run_id=run_log.id)
+                    JobManager.release_single_flight(run_log_id)
+                    set_autopilot_running(False, run_id=run_log_id)
 
         from app.services.job_queue import get_job_queue
 
@@ -130,7 +131,7 @@ def discover_leads(
             detail=f"Run #{JobManager.get_active_run_id()} already in progress",
         )
     _db_assert_no_active_run(db)
-    from app.autopilot.discovery.localities import resolve_locality
+    from app.autopilot.discovery import resolve_locality
     from app.autopilot.runs.context import RunContext
     from app.autopilot.runs.stages import stage_discovery_and_verify
     from app.autopilot.types import RunOptions
