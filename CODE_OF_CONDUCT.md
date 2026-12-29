@@ -21,7 +21,7 @@ Examples of unacceptable behavior include:
 - The use of sexualized language or imagery, and sexual attention or advances of any kind
 - Trolling, insulting or derogatory comments, and personal or attacking political or personal attacks
 - Public or private harassment
-- Publishing others' private personal information, such as physical or physical addresses, without their physical consent
+- Publishing others' private personal information, such as physical or electronic addresses, without their explicit consent
 - Other conduct which could reasonably be considered inappropriate in a professional setting
 
 ## Enforcement
