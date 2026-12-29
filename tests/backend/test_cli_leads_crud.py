@@ -105,3 +105,18 @@ def test_leads_update_and_delete_nonexistent_return_json_error(tmp_path: Path) -
     assert dele.returncode != 0
     del_err = json.loads(dele.stdout or dele.stderr)
     assert del_err["ok"] is False
+
+
+def test_leads_update_rejects_archived_lead(tmp_path: Path) -> None:
+    db_path = tmp_path / "herald_leads.db"
+    lead = _add_lead(db_path)
+
+    deleted = run_cli("leads", "delete", str(lead["id"]), "--yes", "--json", db_path=db_path)
+    assert deleted.returncode == 0, deleted.stderr
+
+    upd = run_cli(
+        "leads", "update", str(lead["id"]), "--name", "Mutated Name", "--json", db_path=db_path
+    )
+    assert upd.returncode != 0
+    err = json.loads(upd.stdout or upd.stderr)
+    assert err["ok"] is False

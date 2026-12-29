@@ -340,7 +340,7 @@ def _handle_leads_update(args: argparse.Namespace) -> dict[str, Any]:
     _ensure_tables()
     db = SessionLocal()
     try:
-        lead = db.query(Lead).filter(Lead.id == args.id).first()
+        lead = db.query(Lead).filter(Lead.id == args.id, Lead.is_archived.is_(False)).first()
         if lead is None:
             raise CLIError(message=f"Lead {args.id} not found", code="not_found", exit_code=1)
         if args.name is not None:

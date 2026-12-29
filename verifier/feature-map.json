@@ -220,6 +220,7 @@
         "backend/app/services/sse_publisher.py",
         "backend/app/services/job_queue.py",
         "backend/app/autopilot/runs",
+        "backend/app/cli_runs.py",
         "backend/app/autopilot/__init__.py"
       ],
       "subFeatures": [
