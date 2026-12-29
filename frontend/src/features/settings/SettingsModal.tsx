@@ -12,9 +12,10 @@ import { QuotasModalTab } from "./modal/QuotasModalTab";
 import { McpModalTab, McpToolInfo } from "./modal/McpModalTab";
 import { AppearanceModalTab } from "./modal/AppearanceModalTab";
 import { ProfileModalTab } from "./modal/ProfileModalTab";
+import { TrackingExclusionSection } from "./modal/TrackingExclusionSection";
 import {
-  formatExclusionList, getOrCreateDeviceFingerprint, isDeviceExcluded,
-  loadTrackingExclusions, parseExclusionList, saveTrackingExclusions, toggleDeviceExclusion,
+  formatExclusionList, getOrCreateDeviceFingerprint,
+  loadTrackingExclusions, parseExclusionList, saveTrackingExclusions,
 } from "@/lib/trackingExclusion";
 
 export type SettingsCategoryId = "blueprint" | "waterfall" | "quotas" | "mcp" | "appearance" | "profile";
@@ -82,13 +83,9 @@ export function SettingsModal() {
   useEffect(() => {
     let cancelled = false;
     apiFetch<{ tools: McpToolInfo[] }>("/api/mcp-tools")
-      .then((res) => {
-        if (!cancelled && Array.isArray(res?.tools)) setMcpTools(res.tools);
-      })
+      .then((res) => { if (!cancelled && Array.isArray(res?.tools)) setMcpTools(res.tools); })
       .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, []);
 
   const [aiProvider, setAiProvider] = useState<"auto" | "local_cli" | "gemini" | "groq">("auto");
@@ -242,12 +239,7 @@ export function SettingsModal() {
   };
 
   const mcpConfigSnippet = useMemo(
-    () =>
-      JSON.stringify(
-        { mcpServers: { herald: { command: "python3", args: ["backend/mcp_server.py"], env: { CRM_ENV: "production", PYTHONPATH: "." } } } },
-        null,
-        2
-      ),
+    () => JSON.stringify({ mcpServers: { herald: { command: "python3", args: ["backend/mcp_server.py"], env: { CRM_ENV: "production", PYTHONPATH: "." } } } }, null, 2),
     []
   );
 
@@ -262,17 +254,12 @@ export function SettingsModal() {
     }
   };
 
-  const isCurrExcluded = isDeviceExcluded(parseExclusionList(excludedFingerprintsInput), deviceFingerprint);
-  const handleToggleThisDevice = () => {
-    const fp = deviceFingerprint || getOrCreateDeviceFingerprint();
-    if (!deviceFingerprint) setDeviceFingerprint(fp);
-    setExcludedFingerprintsInput(formatExclusionList(toggleDeviceExclusion(parseExclusionList(excludedFingerprintsInput), fp).list));
-  };
-
   if (!mounted || !settingsModalOpen) return null;
 
-  const operationsCategories = SETTINGS_CATEGORIES.filter((c) => c.group === "operations");
-  const systemCategories = SETTINGS_CATEGORIES.filter((c) => c.group === "system");
+  const categoryGroups: Array<{ label: string; items: CategoryMeta[] }> = [
+    { label: "Operations", items: SETTINGS_CATEGORIES.filter((c) => c.group === "operations") },
+    { label: "Platform & System", items: SETTINGS_CATEGORIES.filter((c) => c.group === "system") },
+  ];
 
   return createPortal(
     <div
@@ -301,43 +288,29 @@ export function SettingsModal() {
 
         <div className="flex-1 flex min-h-0 overflow-hidden">
           <div className="w-60 sm:w-68 border-r border-slate-100 dark:border-white/[0.08] p-3 space-y-4 bg-slate-50/50 dark:bg-white/[0.01] overflow-y-auto shrink-0">
-            <div className="space-y-1">
-              <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Operations</div>
-              {operationsCategories.map((cat) => {
-                const Icon = cat.icon;
-                const isActive = activeCategory === cat.id;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => { setActiveCategory(cat.id); setSettingsTab(cat.id); }}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-left ${isActive ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-xs" : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.05]"}`}
-                  >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span className="truncate">{cat.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="border-t border-slate-200/60 dark:border-white/[0.06] mx-2" />
-            <div className="space-y-1">
-              <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">Platform &amp; System</div>
-              {systemCategories.map((cat) => {
-                const Icon = cat.icon;
-                const isActive = activeCategory === cat.id;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => { setActiveCategory(cat.id); setSettingsTab(cat.id); }}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-left ${isActive ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-xs" : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.05]"}`}
-                  >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span className="truncate">{cat.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {categoryGroups.map((group, idx) => (
+              <React.Fragment key={group.label}>
+                {idx > 0 && <div className="border-t border-slate-200/60 dark:border-white/[0.06] mx-2" />}
+                <div className="space-y-1">
+                  <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">{group.label}</div>
+                  {group.items.map((cat) => {
+                    const Icon = cat.icon;
+                    const isActive = activeCategory === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => { setActiveCategory(cat.id); setSettingsTab(cat.id); }}
+                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-left ${isActive ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-xs" : "text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.05]"}`}
+                      >
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span className="truncate">{cat.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </React.Fragment>
+            ))}
             <div className="pt-3 mt-3 border-t border-slate-200/80 dark:border-zinc-800">
               <button
                 type="button"
@@ -360,21 +333,7 @@ export function SettingsModal() {
             {activeCategory === "quotas" && (
               <>
                 <QuotasModalTab settingsDryRun={settingsDryRun} setSettingsDryRun={setSettingsDryRun} settingsBatchSize={settingsBatchSize} setSettingsBatchSize={setSettingsBatchSize} settingsWaLimit={settingsWaLimit} setSettingsWaLimit={setSettingsWaLimit} settingsIgLimit={settingsIgLimit} setSettingsIgLimit={setSettingsIgLimit} settingsEmailLimit={settingsEmailLimit} setSettingsEmailLimit={setSettingsEmailLimit} />
-                <div className="space-y-3 pt-4 border-t border-slate-100 dark:border-white/[0.06] text-xs">
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="space-y-0.5 max-w-sm">
-                      <div className="font-semibold text-slate-900 dark:text-white">Tracking Exclusion List</div>
-                      <div className="text-slate-500 dark:text-zinc-400">Ignore demo opens from internal IPs or device fingerprints. Current device: <code className="font-mono text-[11px]">{deviceFingerprint || "..."}</code></div>
-                    </div>
-                    <button type="button" onClick={handleToggleThisDevice} className={`px-3 py-1.5 rounded-xl font-semibold transition-all cursor-pointer text-xs shrink-0 ${isCurrExcluded ? "bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/60" : "bg-slate-100 dark:bg-zinc-800/60 text-slate-700 dark:text-zinc-200 border border-slate-200 dark:border-zinc-700"}`}>
-                      {isCurrExcluded ? "This device excluded" : "Exclude this device"}
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <label className="space-y-1 block"><span className="font-semibold text-slate-700 dark:text-zinc-300">Excluded IP addresses</span><textarea rows={2} value={excludedIpsInput} onChange={(e) => setExcludedIpsInput(e.target.value)} placeholder="127.0.0.1" className="w-full bg-slate-50 dark:bg-[#18181B] border border-slate-200 dark:border-white/[0.12] rounded-xl px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-white focus:outline-none" /></label>
-                    <label className="space-y-1 block"><span className="font-semibold text-slate-700 dark:text-zinc-300">Excluded device fingerprints</span><textarea rows={2} value={excludedFingerprintsInput} onChange={(e) => setExcludedFingerprintsInput(e.target.value)} placeholder="dev_a1b2c3d4" className="w-full bg-slate-50 dark:bg-[#18181B] border border-slate-200 dark:border-white/[0.12] rounded-xl px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-white focus:outline-none" /></label>
-                  </div>
-                </div>
+                <TrackingExclusionSection deviceFingerprint={deviceFingerprint} setDeviceFingerprint={setDeviceFingerprint} excludedIpsInput={excludedIpsInput} setExcludedIpsInput={setExcludedIpsInput} excludedFingerprintsInput={excludedFingerprintsInput} setExcludedFingerprintsInput={setExcludedFingerprintsInput} />
               </>
             )}
             {activeCategory === "mcp" && (
