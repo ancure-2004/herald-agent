@@ -1,12 +1,12 @@
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Body, Depends, Query, Response, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
 from app.autopilot.runs.job_manager import JobManager
 from app.controllers.pipeline_controller import PipelineController
-from app.services import emit_terminal_log, is_autopilot_running
+from app.services import WorkflowConflictError, emit_terminal_log, is_autopilot_running, run_workflow
 
 router = APIRouter(tags=["Pipeline & Autopilot"])
 
@@ -125,14 +125,22 @@ def discover_leads(
     elif async_mode is not None:
         is_async = async_mode
 
-    res = PipelineController.discover_leads(
-        db=db,
-        hustle_id=h_id,
-        target_count=t_count,
-        locality=loc,
-        testing_mode=t_mode,
-        async_mode=is_async,
-    )
+    try:
+        res = run_workflow(
+            db,
+            job_type="discover",
+            hustle_id=h_id,
+            fn=lambda: PipelineController.discover_leads(
+                db=db,
+                hustle_id=h_id,
+                target_count=t_count,
+                locality=loc,
+                testing_mode=t_mode,
+                async_mode=is_async,
+            ),
+        )
+    except WorkflowConflictError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     if is_async:
         response.status_code = status.HTTP_202_ACCEPTED
     return res
@@ -179,14 +187,22 @@ def build_batch(
     elif async_mode is not None:
         is_async = async_mode
 
-    res = PipelineController.build_batch(
-        db=db,
-        hustle_id=h_id,
-        batch_id=b_id,
-        batch_size=b_size,
-        testing_mode=t_mode,
-        async_mode=is_async,
-    )
+    try:
+        res = run_workflow(
+            db,
+            job_type="build_batch",
+            hustle_id=h_id,
+            fn=lambda: PipelineController.build_batch(
+                db=db,
+                hustle_id=h_id,
+                batch_id=b_id,
+                batch_size=b_size,
+                testing_mode=t_mode,
+                async_mode=is_async,
+            ),
+        )
+    except WorkflowConflictError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     if is_async:
         response.status_code = status.HTTP_202_ACCEPTED
     return res
@@ -248,15 +264,23 @@ def trigger_autopilot_refill(
     elif stop_after is not None:
         stop = stop_after
 
-    res = PipelineController.trigger_refill(
-        db,
-        h_id,
-        b_size,
-        testing_mode=t_mode,
-        locality=loc,
-        async_mode=is_async,
-        stop_after=stop,
-    )
+    try:
+        res = run_workflow(
+            db,
+            job_type="refill",
+            hustle_id=h_id,
+            fn=lambda: PipelineController.trigger_refill(
+                db,
+                h_id,
+                b_size,
+                testing_mode=t_mode,
+                locality=loc,
+                async_mode=is_async,
+                stop_after=stop,
+            ),
+        )
+    except WorkflowConflictError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     if is_async:
         response.status_code = status.HTTP_202_ACCEPTED
     return res
@@ -309,13 +333,21 @@ def retry_failed_or_pending_recordings(
     elif async_mode is not None:
         is_async = async_mode
 
-    res = PipelineController.retry_recordings(
-        db=db,
-        hustle_id=h_id,
-        batch_id=b_id,
-        testing_mode=t_mode,
-        async_mode=is_async,
-    )
+    try:
+        res = run_workflow(
+            db,
+            job_type="retry_recordings",
+            hustle_id=h_id,
+            fn=lambda: PipelineController.retry_recordings(
+                db=db,
+                hustle_id=h_id,
+                batch_id=b_id,
+                testing_mode=t_mode,
+                async_mode=is_async,
+            ),
+        )
+    except WorkflowConflictError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     if is_async:
         response.status_code = status.HTTP_202_ACCEPTED
     return res
