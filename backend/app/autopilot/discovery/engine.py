@@ -227,7 +227,10 @@ class DiscoveryEngine:
                 set(),
                 search_provider=self.web_search_provider,
             )
-            if drop_info is not None and drop_info.get("reason") != "website_check_unverified":
+            if drop_info is not None and drop_info.get("reason") not in {
+                "website_check_unverified",
+                "has_official_domain",
+            }:
                 self.lead_store.save_rejected(
                     candidate,
                     reason=str(drop_info.get("reason", "verification_failed")),
