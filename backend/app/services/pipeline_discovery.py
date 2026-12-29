@@ -34,7 +34,7 @@ def discover_leads(
     testing_mode: bool = False,
     async_mode: bool = False,
 ) -> Dict[str, Any]:
-    from app.autopilot.discovery.service import DiscoveryService
+    from app.autopilot.discovery import DiscoveryService
 
     if testing_mode:
         target_count = min(target_count, 2)
@@ -131,7 +131,7 @@ def discover_leads(
             detail=f"Run #{JobManager.get_active_run_id()} already in progress",
         )
     _db_assert_no_active_run(db)
-    from app.autopilot.discovery.localities import resolve_locality
+    from app.autopilot.discovery import resolve_locality
     from app.autopilot.runs.context import RunContext
     from app.autopilot.runs.stages import stage_discovery_and_verify
     from app.autopilot.types import RunOptions
