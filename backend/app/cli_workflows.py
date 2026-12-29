@@ -9,8 +9,10 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.autopilot.runs.run_events import emit_run_event, list_run_events
+from app.cli_proxy import dispatch_workflow
 from app.db.session import Base, SessionLocal, engine
 from app.models.entities import Lead, OutboxItem, Package, RunLog
+from app.services import WorkflowConflictError, run_workflow
 
 
 def _cli_error(message: str, code: str = "cli_error", exit_code: int = 1) -> Exception:
@@ -40,62 +42,69 @@ def _serialize_run(run: RunLog) -> dict[str, Any]:
 
 
 def _handle_record_run(args: argparse.Namespace) -> dict[str, Any]:
-    _ensure_tables()
     lead_id = getattr(args, "lead_id", None)
     batch = max(1, int(getattr(args, "batch", 10) or 10))
     dry_mode = True  # Dry mode is the safe default for CLI record runs.
+    explicit_dry_run = bool(getattr(args, "dry_run", False))
 
-    db = SessionLocal()
+    def _run_local() -> dict[str, Any]:
+        _ensure_tables()
+        db = SessionLocal()
+        try:
+            def _execute() -> tuple[int, int]:
+                query = db.query(Lead).filter(Lead.is_archived.is_(False))
+                if lead_id is not None:
+                    query = query.filter(Lead.id == lead_id)
+                leads = query.order_by(Lead.id.asc()).limit(batch).all()
+                active_run = (
+                    db.query(RunLog)
+                    .filter(RunLog.job_type == "record", RunLog.status == "running")
+                    .order_by(RunLog.id.desc())
+                    .first()
+                )
+                if active_run is not None:
+                    active_run.count_found = len(leads)
+                    active_run.count_passed = len(leads)
+                    active_run.count_dropped = 0
+                    active_run.trace_logs = [
+                        {
+                            "lead_id": lead_id,
+                            "batch": batch,
+                            "dry_mode": dry_mode,
+                            "explicit_dry_run": explicit_dry_run,
+                        }
+                    ]
+                    db.commit()
+                    return active_run.id, len(leads)
+                return 0, len(leads)
+
+            run_id, processed = run_workflow(
+                db,
+                "record",
+                _execute,
+                metadata={"lead_id": lead_id, "batch": batch, "dry_mode": dry_mode},
+            )
+            run = db.get(RunLog, run_id)
+            return {
+                "ok": True,
+                "run": _serialize_run(run) if run is not None else {},
+                "dry_mode": dry_mode,
+                "lead_id": lead_id,
+                "batch": batch,
+                "processed": processed,
+            }
+        finally:
+            db.close()
+
     try:
-        query = db.query(Lead).filter(Lead.is_archived.is_(False))
-        if lead_id is not None:
-            query = query.filter(Lead.id == lead_id)
-        leads = query.order_by(Lead.id.asc()).limit(batch).all()
-
-        now = datetime.now(timezone.utc)
-        run = RunLog(
+        return dispatch_workflow(
+            "/api/autopilot/record",
+            {"lead_id": lead_id, "batch": batch, "dry_run": explicit_dry_run},
+            _run_local,
             job_type="record",
-            status="completed",
-            count_found=len(leads),
-            count_passed=len(leads),
-            count_dropped=0,
-            trace_logs=[
-                {
-                    "lead_id": lead_id,
-                    "batch": batch,
-                    "dry_mode": dry_mode,
-                    "explicit_dry_run": bool(getattr(args, "dry_run", False)),
-                }
-            ],
-            finished_at=now,
         )
-        db.add(run)
-        db.commit()
-        db.refresh(run)
-
-        emit_run_event(
-            event_type="record.started",
-            status="running",
-            run_id=str(run.id),
-            payload={"lead_id": lead_id, "batch": batch, "dry_mode": dry_mode},
-        )
-        emit_run_event(
-            event_type="record.completed",
-            status="completed",
-            run_id=str(run.id),
-            payload={"processed": len(leads), "dry_mode": dry_mode},
-        )
-
-        return {
-            "ok": True,
-            "run": _serialize_run(run),
-            "dry_mode": dry_mode,
-            "lead_id": lead_id,
-            "batch": batch,
-            "processed": len(leads),
-        }
-    finally:
-        db.close()
+    except WorkflowConflictError as exc:
+        raise _cli_error(message=str(exc), code="conflict", exit_code=1) from exc
 
 
 def _handle_record_status(args: argparse.Namespace) -> dict[str, Any]:

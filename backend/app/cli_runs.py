@@ -5,16 +5,17 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Callable
-from datetime import datetime, timezone
 from typing import Any
 
 from sqlalchemy.orm import Session
 
 from app.autopilot.build import resolve_demo_template
 from app.autopilot.runs.runner import resolve_discovery_params
+from app.cli_proxy import dispatch_workflow
 from app.db.session import Base, SessionLocal, engine
 from app.models.entities import Lead, Package, RunLog
 from app.playbooks import PlaybookError
+from app.services import WorkflowConflictError, run_workflow
 
 
 def _cli_error(message: str, code: str = "cli_error", exit_code: int = 1) -> Exception:
@@ -87,55 +88,69 @@ def _handle_discover_run(args: argparse.Namespace) -> dict[str, Any]:
     except PlaybookError as exc:
         raise _cli_error(message=exc.message, code=exc.code, exit_code=1) from exc
 
-    _ensure_tables()
-    db = SessionLocal()
-    try:
-        active = (
-            db.query(RunLog)
-            .filter(RunLog.job_type == "discover", RunLog.status == "running")
-            .first()
-        )
-        if active is not None:
-            raise _cli_error(
-                message=f"Discovery run {active.id} is already running",
-                code="conflict",
-                exit_code=1,
-            )
-        run = RunLog(
-            job_type="discover",
-            status="running",
-            trace_logs=[
-                {
-                    "playbook": playbook.name,
-                    "query": effective_query,
-                    "city": effective_city,
-                    "dry_mode": True,
-                }
-            ],
-        )
-        db.add(run)
-        db.commit()
-        db.refresh(run)
-
+    def _run_local() -> dict[str, Any]:
+        _ensure_tables()
+        db = SessionLocal()
         try:
-            discovery_engine = _build_discovery_engine(db)
-            result = discovery_engine.run(
-                locality=effective_city,
-                category=effective_query,
-                target_count=5,
-            )
+            def _execute() -> tuple[int, Any]:
+                active_run = (
+                    db.query(RunLog)
+                    .filter(RunLog.job_type == "discover", RunLog.status == "running")
+                    .order_by(RunLog.id.desc())
+                    .first()
+                )
+                if active_run is not None:
+                    active_run.trace_logs = [
+                        {
+                            "playbook": playbook.name,
+                            "query": effective_query,
+                            "city": effective_city,
+                            "dry_mode": True,
+                        }
+                    ]
+                    db.commit()
+                discovery_engine = _build_discovery_engine(db)
+                result = discovery_engine.run(
+                    locality=effective_city,
+                    category=effective_query,
+                    target_count=5,
+                )
+                passed = len(result.verified_leads)
+                dropped = int(result.rejected_count)
+                if active_run is not None:
+                    active_run.count_found = passed + dropped
+                    active_run.count_passed = passed
+                    active_run.count_dropped = dropped
+                    db.commit()
+                return active_run.id if active_run is not None else 0, result
+
+            try:
+                run_id, result = run_workflow(
+                    db,
+                    "discover",
+                    _execute,
+                    metadata={
+                        "playbook": playbook.name,
+                        "query": effective_query,
+                        "city": effective_city,
+                        "dry_mode": True,
+                    },
+                )
+            except WorkflowConflictError:
+                raise
+            except Exception as exc:
+                raise _cli_error(
+                    message=f"Discovery run failed: {exc}",
+                    code="execution_failed",
+                    exit_code=1,
+                ) from exc
+
+            run = db.get(RunLog, run_id)
             passed = len(result.verified_leads)
             dropped = int(result.rejected_count)
-            run.status = "completed"
-            run.count_found = passed + dropped
-            run.count_passed = passed
-            run.count_dropped = dropped
-            run.finished_at = datetime.now(timezone.utc)
-            db.commit()
-            db.refresh(run)
             return {
                 "ok": True,
-                "run": _serialize_run(run),
+                "run": _serialize_run(run) if run is not None else {},
                 "playbook": playbook.name,
                 "query": effective_query,
                 "city": effective_city,
@@ -148,20 +163,22 @@ def _handle_discover_run(args: argparse.Namespace) -> dict[str, Any]:
                     "stopped_reason": result.stopped_reason,
                 },
             }
-        except Exception as exc:
-            run.status = "failed"
-            run.finished_at = datetime.now(timezone.utc)
-            trace = list(run.trace_logs or [])
-            trace.append({"error": str(exc)})
-            run.trace_logs = trace
-            db.commit()
-            raise _cli_error(
-                message=f"Discovery run failed: {exc}",
-                code="execution_failed",
-                exit_code=1,
-            ) from exc
-    finally:
-        db.close()
+        finally:
+            db.close()
+
+    try:
+        return dispatch_workflow(
+            "/api/autopilot/discover",
+            {
+                "playbook": playbook_path,
+                "query": effective_query,
+                "city": effective_city,
+            },
+            _run_local,
+            job_type="discover",
+        )
+    except WorkflowConflictError as exc:
+        raise _cli_error(message=str(exc), code="conflict", exit_code=1) from exc
 
 
 def _handle_discover_status(_args: argparse.Namespace) -> dict[str, Any]:
@@ -201,49 +218,69 @@ def _handle_demo_build(args: argparse.Namespace) -> dict[str, Any]:
     except PlaybookError as exc:
         raise _cli_error(message=exc.message, code=exc.code, exit_code=1) from exc
 
-    _ensure_tables()
-    db = SessionLocal()
+    def _run_local() -> dict[str, Any]:
+        _ensure_tables()
+        db = SessionLocal()
+        try:
+            lead = db.query(Lead).filter(Lead.id == lead_id).first()
+            if lead is None:
+                raise _cli_error(
+                    message=f"Lead {lead_id} not found",
+                    code="not_found",
+                    exit_code=1,
+                )
+
+            def _execute() -> dict[str, Any]:
+                builder = _build_demo_builder()
+                result = builder.build_for_lead(
+                    db,
+                    lead,
+                    template=template_id,
+                    accent_color=accent_color,
+                )
+                pkg = None
+                if result.package_id is not None:
+                    pkg = db.query(Package).filter(Package.id == result.package_id).first()
+                if pkg is None:
+                    existing_count = db.query(Package).filter(Package.lead_id == lead.id).count()
+                    pkg = Package(
+                        lead_id=lead.id,
+                        version=existing_count + 1,
+                        status=result.status or "failed",
+                        self_check_passed=False,
+                    )
+                    db.add(pkg)
+                    db.commit()
+                    db.refresh(pkg)
+                return {
+                    "ok": True,
+                    "lead_id": lead.id,
+                    "status": result.status,
+                    "dry_mode": True,
+                    "playbook": playbook.name if playbook is not None else None,
+                    "template": template_id,
+                    "accent_color": accent_color,
+                    "package": _serialize_package(pkg),
+                }
+
+            return run_workflow(
+                db,
+                "demo",
+                _execute,
+                metadata={"lead_id": lead.id, "template": template_id, "dry_mode": True},
+            )
+        finally:
+            db.close()
+
     try:
-        lead = db.query(Lead).filter(Lead.id == lead_id).first()
-        if lead is None:
-            raise _cli_error(
-                message=f"Lead {lead_id} not found",
-                code="not_found",
-                exit_code=1,
-            )
-        builder = _build_demo_builder()
-        result = builder.build_for_lead(
-            db,
-            lead,
-            template=template_id,
-            accent_color=accent_color,
+        return dispatch_workflow(
+            "/api/autopilot/demo",
+            {"lead_id": lead_id, "playbook": playbook_path, "template": template_id},
+            _run_local,
+            job_type="demo",
         )
-        pkg = None
-        if result.package_id is not None:
-            pkg = db.query(Package).filter(Package.id == result.package_id).first()
-        if pkg is None:
-            existing_count = db.query(Package).filter(Package.lead_id == lead.id).count()
-            pkg = Package(
-                lead_id=lead.id,
-                version=existing_count + 1,
-                status=result.status or "failed",
-                self_check_passed=False,
-            )
-            db.add(pkg)
-            db.commit()
-            db.refresh(pkg)
-        return {
-            "ok": True,
-            "lead_id": lead.id,
-            "status": result.status,
-            "dry_mode": True,
-            "playbook": playbook.name if playbook is not None else None,
-            "template": template_id,
-            "accent_color": accent_color,
-            "package": _serialize_package(pkg),
-        }
-    finally:
-        db.close()
+    except WorkflowConflictError as exc:
+        raise _cli_error(message=str(exc), code="conflict", exit_code=1) from exc
 
 
 def _handle_demo_status(args: argparse.Namespace) -> dict[str, Any]:
