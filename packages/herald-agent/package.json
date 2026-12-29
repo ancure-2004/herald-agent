@@ -1,6 +1,6 @@
 {
   "name": "herald-agent",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Thin lifecycle CLI for Herald (init, start, update, doctor)",
   "type": "module",
   "bin": {
