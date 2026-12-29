@@ -15,7 +15,12 @@ from app.cli_runs import register_runs_subcommands
 from app.cli_workflows import register_workflows_subcommands
 from app.db.session import Base, SessionLocal, engine
 from app.models.entities import Lead, OutboxItem
-from app.outbox import OutboxDispatcher
+from app.outbox import (
+    OutboundMessage,
+    OutboxDispatcher,
+    TransportNotConfiguredError,
+    resolve_transport,
+)
 from app.playbooks import register_playbook_subcommand
 
 
@@ -129,10 +134,38 @@ def _handle_outbox_skip(args: argparse.Namespace) -> dict[str, Any]:
     return _update_outbox_status(args.id, "skipped")
 
 
+def _recipient_for_channel(lead: Lead | None, channel: str) -> str | None:
+    if lead is None:
+        return None
+    mapping = {
+        "whatsapp": lead.primary_phone,
+        "email": lead.email,
+        "instagram": lead.instagram_handle,
+    }
+    return mapping.get(channel) or None
+
+
 def _handle_outbox_send(args: argparse.Namespace) -> dict[str, Any]:
     _ensure_tables()
     channel = getattr(args, "channel", None)
-    dry_mode = True  # Dry mode is the safe default for CLI outbox sends.
+    live = bool(getattr(args, "live", False))
+    dry_mode = not live
+    transports: dict[str, Any] = {}
+    if live and channel:
+        try:
+            transports[channel] = resolve_transport(channel)
+        except TransportNotConfiguredError as exc:
+            raise CLIError(
+                message=str(exc),
+                code="transport_not_configured",
+                exit_code=1,
+            ) from exc
+
+    emit_run_event(
+        event_type="outbox.send",
+        status="started",
+        payload={"channel": channel, "dry_mode": dry_mode},
+    )
     db = SessionLocal()
     try:
         if args.id is not None:
@@ -149,13 +182,10 @@ def _handle_outbox_send(args: argparse.Namespace) -> dict[str, Any]:
             if channel:
                 query = query.filter(OutboxItem.channel == channel)
             items = query.order_by(OutboxItem.id.asc()).all()
-        dispatcher = OutboxDispatcher()
         results = []
         now = datetime.now(timezone.utc)
         for item in items:
             lead = db.query(Lead).filter(Lead.id == item.lead_id).first()
-            from app.outbox import OutboundMessage
-
             msg = OutboundMessage(
                 lead_id=item.lead_id,
                 channel=item.channel,
@@ -163,6 +193,24 @@ def _handle_outbox_send(args: argparse.Namespace) -> dict[str, Any]:
                 body=item.text,
                 is_dnc=bool(lead.do_not_contact) if lead else False,
             )
+            if live:
+                if item.channel not in transports:
+                    try:
+                        transports[item.channel] = resolve_transport(item.channel)
+                    except TransportNotConfiguredError as exc:
+                        raise CLIError(
+                            message=str(exc),
+                            code="transport_not_configured",
+                            exit_code=1,
+                        ) from exc
+                transport = transports[item.channel]
+                recipient = _recipient_for_channel(lead, item.channel)
+                dispatcher = OutboxDispatcher(
+                    transport=lambda m, _t=transport, _r=recipient: _t.send(m, recipient=_r),
+                    dry_mode=False,
+                )
+            else:
+                dispatcher = OutboxDispatcher(dry_mode=True)
             res = dispatcher.dispatch(msg)
             if res.status == "sent":
                 item.status = "sent"
@@ -267,6 +315,11 @@ def build_parser() -> _JSONArgumentParser:
         choices=("whatsapp", "email", "instagram"),
         default=None,
         help="Filter by channel",
+    )
+    outbox_send.add_argument(
+        "--live",
+        action="store_true",
+        help="Dispatch approved items via the configured Channel Transport (Live Mode)",
     )
     _add_json_flag(outbox_send)
     outbox_send.set_defaults(handler=_handle_outbox_send)
