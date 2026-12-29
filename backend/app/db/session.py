@@ -30,7 +30,6 @@ def ensure_safe_test_database_url(url: str) -> None:
 
 def create_db_engine(db_url: str):
     """Create a configured SQLAlchemy engine for the given database URL."""
-    ensure_safe_test_database_url(db_url)
     is_sqlite = db_url.startswith("sqlite")
 
     if is_sqlite:
@@ -83,6 +82,7 @@ def create_session_factory(bind_engine):
     return sessionmaker(autocommit=False, autoflush=False, bind=bind_engine)
 
 
+ensure_safe_test_database_url(db_url)
 engine = create_db_engine(db_url)
 SessionLocal = create_session_factory(engine)
 Base = declarative_base()
