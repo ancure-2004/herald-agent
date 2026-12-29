@@ -112,7 +112,14 @@ class PractoSearchProvider:
 
                     self.consecutive_failures = 0
                     if db is not None:
-                        DbCache.set(db, cache_key, "practo", results, 7 * 86400, bypass=testing_mode)
+                        DbCache.set(
+                            db,
+                            cache_key,
+                            results,
+                            provider="practo",
+                            ttl_hours=7 * 24,
+                            bypass=testing_mode,
+                        )
                     return results
 
             except (httpx.TimeoutException, httpx.NetworkError) as e:

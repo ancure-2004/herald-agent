@@ -87,8 +87,14 @@ class DDGSSearchProvider:
 
                 self.consecutive_failures = 0
                 if db is not None:
-                    ttl_sec = settings.search_cache_ttl_days * 86400
-                    DbCache.set(db, cache_key, "ddgs", results, ttl_sec, bypass=testing_mode)
+                    DbCache.set(
+                        db,
+                        cache_key,
+                        results,
+                        provider="ddgs",
+                        ttl_hours=settings.search_cache_ttl_days * 24,
+                        bypass=testing_mode,
+                    )
 
                 return results
             except Exception as e:
