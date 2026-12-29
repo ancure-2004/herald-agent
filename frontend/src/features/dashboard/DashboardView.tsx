@@ -10,6 +10,12 @@ import {
 import { useCRM } from "@/context/CRMContext";
 import { DashboardKpiRow } from "./DashboardKpiRow";
 import { DashboardBottomRow } from "./DashboardBottomRow";
+import {
+  computeDashboardKpiDeltas,
+  isInOutreach,
+  isNeedsFollowUp,
+  isWalkthroughReady,
+} from "./kpiDeltas";
 
 function isLeadLost(lead: any): boolean {
   if (!lead) return false;
@@ -121,39 +127,26 @@ export function DashboardView() {
   // 2. KPI Counts & Metas from real CRM leads (current-month active metrics, excluding CLOSED_LOST)
   const totalClinics = currentMonthActiveLeads.length;
 
-  const walkthroughsReady = useMemo(() => {
-    return currentMonthActiveLeads.filter(
-      (l) => l.packages?.some((p) => Boolean(p.video_file_path)) || l.stage_id === 2 || l.stage_id === 3
-    ).length;
-  }, [currentMonthActiveLeads]);
+  const walkthroughsReady = useMemo(
+    () => currentMonthActiveLeads.filter(isWalkthroughReady).length,
+    [currentMonthActiveLeads]
+  );
 
-  const inOutreach = useMemo(() => {
-    return currentMonthActiveLeads.filter(
-      (l) => l.messages?.some((m) => m.direction === "outbound") || (l.stage_id >= 4 && l.stage_id <= 6)
-    ).length;
-  }, [currentMonthActiveLeads]);
+  const inOutreach = useMemo(
+    () => currentMonthActiveLeads.filter(isInOutreach).length,
+    [currentMonthActiveLeads]
+  );
 
-  const needsFollowUp = useMemo(() => {
-    return currentMonthActiveLeads.filter((l) => {
-      // 3.3: Surface only leads that saw the demo, replied, or are due for follow-up
-      const sawDemo =
-        l.stage_id === 5 ||
-        l.stage_slug === "viewed_demo" ||
-        l.events?.some((e) => e.event_type === "page_view" || e.event_type === "demo_view");
-      const hasReplied =
-        l.stage_id === 6 ||
-        l.stage_slug === "replied" ||
-        l.status === "REPLIED" ||
-        l.messages?.some((m) => m.direction === "inbound");
-      const isDue = Boolean(
-        l.needs_followup ||
-        (l.next_followup_at && new Date(l.next_followup_at) <= now) ||
-        (l.next_action_due_at && new Date(l.next_action_due_at) <= now)
-      );
+  const needsFollowUp = useMemo(
+    () => currentMonthActiveLeads.filter((l) => isNeedsFollowUp(l, now)).length,
+    [currentMonthActiveLeads, now]
+  );
 
-      return Boolean(sawDemo || hasReplied || isDue);
-    }).length;
-  }, [currentMonthActiveLeads, now]);
+  // 30-day vs previous 30-day KPI deltas from real timestamped lead arrays
+  const { totalDelta, walkthroughsDelta, outreachDelta, followUpDelta } = useMemo(
+    () => computeDashboardKpiDeltas(activeLeads, now),
+    [activeLeads, now]
+  );
 
   // Percentages for Barcode Meters
   const totalPct = totalClinics > 0 ? Math.min(100, Math.max(15, totalClinics * 10)) : 10;
@@ -395,6 +388,10 @@ export function DashboardView() {
         walkthroughsPct={walkthroughsPct}
         outreachPct={outreachPct}
         followUpPct={followUpPct}
+        totalDelta={totalDelta}
+        walkthroughsDelta={walkthroughsDelta}
+        outreachDelta={outreachDelta}
+        followUpDelta={followUpDelta}
       />
 
       {/* 3. Row 2: Outreach Activity Combo Chart (8 Cols) + Clinics by Stage Donut (4 Cols) */}
