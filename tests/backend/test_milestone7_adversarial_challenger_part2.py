@@ -29,26 +29,22 @@ Empirically tests:
 """
 
 import threading
-import time
-from typing import Any, Dict, List
-from unittest.mock import patch
-
-import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
+from unittest.mock import MagicMock, patch
 
 import app.autopilot.runs.job_manager as jm_module
+import pytest
 from app.autopilot.discovery.service import STAGING_BUFFER_CEILING, DiscoveryService
 from app.autopilot.runs.job_manager import JobManager
 from app.autopilot.types import Candidate
 from app.db.session import Base, get_db
 from app.main import app
-from app.models.entities import Hustle, Lead, RunLog, Stage
+from app.models.entities import Hustle, Lead, Stage
 from app.seed import seed_initial_data
-from app.services.pipeline_service import PipelineService, cleanup_test_data
-
+from app.services.pipeline_service import cleanup_test_data
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 
 # ---------------------------------------------------------------------------
 # Test Fixtures (Isolated In-Memory SQLite Database)
@@ -160,8 +156,12 @@ def test_testing_mode_true_json_body_tags_leads(isolated_db_and_client):
         place_id="PID_TEST_BODY_1",
     )
 
+    fake_search = MagicMock()
+    fake_search.search.return_value = []
+
     with (
         patch("app.services.pipeline_service.SessionLocal", Session),
+        patch("app.autopilot.runs.stages._build_web_search_provider", return_value=fake_search),
         patch("app.autopilot.discovery.waterfall.CandidateStream.__iter__", return_value=iter([mock_cand])),
     ):
         res = client.post(
@@ -201,8 +201,12 @@ def test_testing_mode_true_query_param_tags_leads(isolated_db_and_client):
         place_id="PID_TEST_QUERY_1",
     )
 
+    fake_search = MagicMock()
+    fake_search.search.return_value = []
+
     with (
         patch("app.services.pipeline_service.SessionLocal", Session),
+        patch("app.autopilot.runs.stages._build_web_search_provider", return_value=fake_search),
         patch("app.autopilot.discovery.waterfall.CandidateStream.__iter__", return_value=iter([mock_cand])),
     ):
         res = client.post(
@@ -234,8 +238,12 @@ def test_testing_mode_false_creates_production_leads(isolated_db_and_client):
         place_id="PID_PROD_1",
     )
 
+    fake_search = MagicMock()
+    fake_search.search.return_value = []
+
     with (
         patch("app.services.pipeline_service.SessionLocal", Session),
+        patch("app.autopilot.runs.stages._build_web_search_provider", return_value=fake_search),
         patch("app.autopilot.discovery.waterfall.CandidateStream.__iter__", return_value=iter([mock_cand])),
     ):
         res = client.post(

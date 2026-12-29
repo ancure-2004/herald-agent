@@ -1,11 +1,10 @@
 from unittest.mock import MagicMock, patch
 
-from fastapi.testclient import TestClient
-
 from app.autopilot.runs.job_manager import JobManager
 from app.autopilot.types import Candidate
 from app.database import get_db
 from app.models import Lead
+from fastapi.testclient import TestClient
 
 
 def _make_fake_discovery_provider():
@@ -48,10 +47,17 @@ def test_discovery_api_returns_verified_ready_and_rejected_zero_quarantined(
     fake_provider = _make_fake_discovery_provider()
     fake_llm = _make_fake_llm_client()
 
+    fake_search = MagicMock()
+    fake_search.search.return_value = []
+
     with (
         patch(
             "app.autopilot.runs.stages._build_discovery_provider",
             return_value=fake_provider,
+        ),
+        patch(
+            "app.autopilot.runs.stages._build_web_search_provider",
+            return_value=fake_search,
         ),
         patch(
             "app.autopilot.runs.stages._build_llm_client",
