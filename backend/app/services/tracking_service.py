@@ -133,7 +133,7 @@ class TrackingService:
             viewed_stage = (
                 db.query(Stage).filter(Stage.hustle_id == lead.hustle_id, Stage.slug == "viewed_demo").first()
             )
-            if viewed_stage and lead.stage_rel and lead.stage_rel.slug in ("package_ready", "queued", "contacted"):
+            if viewed_stage and lead.stage_rel and lead.stage_rel.slug == "contacted":
                 # Item 13: use SSOT helper so stage_id and status stay in sync
                 from app.services.lead_service import sync_lead_stage_and_status
                 sync_lead_stage_and_status(db, lead, viewed_stage)
