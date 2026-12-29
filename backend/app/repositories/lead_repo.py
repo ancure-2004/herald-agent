@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Union
 
-from sqlalchemy.orm import Session, joinedload, noload, selectinload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.models.entities import Lead, LeadFact, Message, Stage
 from app.services import get_cache_manager
@@ -78,8 +78,8 @@ class LeadRepository:
             selectinload(Lead.messages),
             selectinload(Lead.events),
             selectinload(Lead.commitments),
-            noload(Lead.calls),
-            noload(Lead.outbox_items),
+            selectinload(Lead.calls),
+            selectinload(Lead.outbox_items),
         )
 
         if hustle_id is not None:
