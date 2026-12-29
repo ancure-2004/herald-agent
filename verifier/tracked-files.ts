@@ -8,8 +8,37 @@
  * Outside a git repo the watch is skipped.
  */
 import { spawnSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+
+/** Tracked files known to be rewritten at runtime by Herald/Next/tests during verification. */
+export const RUNTIME_MUTATED_FILES = [
+  "engines/dental-batch-recorder/batch-pipeline-run.json",
+  "engines/dental-batch-recorder/batch.json",
+  "frontend/next-env.d.ts",
+] as const;
+
+export type FileSnapshot = Map<string, Buffer>;
+
+/** Capture the raw bytes of any existing runtime-mutated files before checks run. */
+export function snapshotFiles(root: string, relPaths: readonly string[] = RUNTIME_MUTATED_FILES): FileSnapshot {
+  const snap: FileSnapshot = new Map();
+  for (const rel of relPaths) {
+    const full = join(root, rel);
+    if (existsSync(full)) snap.set(rel, readFileSync(full));
+  }
+  return snap;
+}
+
+/** Restore snapshotted files if they were removed or modified during checks. */
+export function restoreFiles(root: string, snapshot: FileSnapshot): void {
+  for (const [rel, bytes] of snapshot) {
+    const full = join(root, rel);
+    if (!existsSync(full) || !readFileSync(full).equals(bytes)) {
+      writeFileSync(full, bytes);
+    }
+  }
+}
 
 /** The `git status --porcelain` lines of root, or undefined when git cannot report (not a repo, no git). */
 export function trackedStatus(root: string, env: Record<string, string>): string[] | undefined {

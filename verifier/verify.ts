@@ -14,7 +14,7 @@ import { heraldMissing, launchHerald, readyLimits, stopHerald } from "./herald.t
 import { killAllNow, type Server } from "./launch.ts";
 import { cleanEnv, refusals, writeStubs } from "./safety.ts";
 import { DEFAULT_CHROME, listedJourneys } from "./checks/journeys.ts";
-import { putBack, trackedStatus, writeTrackedChanges } from "./tracked-files.ts";
+import { putBack, restoreFiles, snapshotFiles, trackedStatus, writeTrackedChanges } from "./tracked-files.ts";
 
 /** The herald root: the folder holding `verify`, the parent of verifier/. */
 const ROOT = join(import.meta.dirname, "..");
@@ -82,6 +82,7 @@ async function runSnapshot(root: string, route: string, callerEnv: Record<string
   }
   const runDir = mkdtempSync(join(tmpdir(), "verify-snapshot-"));
   const servers: Server[] = [];
+  const runtimeSnapshot = snapshotFiles(root);
   try {
     const dir = evidenceDir(callerEnv);
     const env = cleanEnv(callerEnv, runDir, writeStubs(runDir));
@@ -110,6 +111,7 @@ async function runSnapshot(root: string, route: string, callerEnv: Record<string
     return 0;
   } finally {
     await stopHerald(servers);
+    restoreFiles(root, runtimeSnapshot);
     rmSync(runDir, { recursive: true, force: true });
   }
 }
@@ -143,8 +145,13 @@ async function main(): Promise<number> {
     writeChangedLog(dir, changed);
     for (const line of changedLines(changed)) console.log(line);
     const before = trackedStatus(ROOT, env);
+    const runtimeSnapshot = snapshotFiles(ROOT);
     const results: CheckResult[] = [];
-    for (const c of checks) results.push(await c.run({ root: ROOT, env, evidenceDir: dir, runDir, full, changed }));
+    try {
+      for (const c of checks) results.push(await c.run({ root: ROOT, env, evidenceDir: dir, runDir, full, changed }));
+    } finally {
+      restoreFiles(ROOT, runtimeSnapshot);
+    }
     const after = trackedStatus(ROOT, env);
     const exitCode = exitCodeFor(results);
     for (const r of results) {
