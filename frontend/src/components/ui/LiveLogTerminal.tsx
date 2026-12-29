@@ -6,6 +6,7 @@ import { ArrowDown, Check, ChevronDown, ChevronUp, Copy, Loader2, Pause, Play, S
 import { LiveLogTerminalBody } from "./LiveLogTerminalBody";
 import { apiFetch } from "@/lib/api/client";
 import { useSSEEvent } from "@/context/SSEContext";
+import { useRunEventStream } from "@/hooks/useRunEventStream";
 
 import type { TerminalLogEntry, LiveLogTerminalProps } from "./LiveLogTerminalTypes";
 export type { TerminalLogEntry, LiveLogTerminalProps };
@@ -76,36 +77,34 @@ export function LiveLogTerminal({
     fetchLogs();
   }, [fetchLogs]);
 
+  const appendLog = useCallback(
+    (entry: TerminalLogEntry) => {
+      if (typeof entry.seq === "number" && seenSeqsRef.current.has(entry.seq)) return;
+      if (typeof entry.seq === "number") seenSeqsRef.current.add(entry.seq);
+
+      const entryService = (entry.service || "").toLowerCase();
+      if (
+        selectedService &&
+        selectedService.toLowerCase() !== "all" &&
+        entryService !== selectedService.toLowerCase()
+      ) {
+        return;
+      }
+
+      if (typeof leadId === "number" && entry.lead_id !== leadId) return;
+
+      setLogs((prev) => [...prev.slice(-499), entry]);
+      if (!autoScroll) setNewLogsCount((c) => c + 1);
+    },
+    [selectedService, leadId, autoScroll]
+  );
+
   // Live SSE event streaming via shared SSEProvider
   useSSEEvent("terminal_log", (raw: unknown) => {
     setConnectionStatus("streaming");
     const entry = raw as TerminalLogEntry;
     if (!entry || typeof entry !== "object") return;
-    if (typeof entry.seq === "number" && seenSeqsRef.current.has(entry.seq)) {
-      return;
-    }
-    if (typeof entry.seq === "number") {
-      seenSeqsRef.current.add(entry.seq);
-    }
-
-    const entryService = (entry.service || "").toLowerCase();
-    if (
-      selectedService &&
-      selectedService.toLowerCase() !== "all" &&
-      entryService !== selectedService.toLowerCase()
-    ) {
-      return;
-    }
-
-    if (typeof leadId === "number" && entry.lead_id !== leadId) {
-      return;
-    }
-
-    setLogs((prev) => [...prev.slice(-499), entry]);
-
-    if (!autoScroll) {
-      setNewLogsCount((c) => c + 1);
-    }
+    appendLog(entry);
   });
 
   useSSEEvent("autopilot_state", (raw: unknown) => {
@@ -114,6 +113,11 @@ export function LiveLogTerminal({
     if (data && typeof data === "object") {
       setJobStatus(data.is_running ? "running" : "idle");
     }
+  });
+
+  const runEventState = useRunEventStream(useSSEEvent, {
+    onActivity: () => setConnectionStatus("streaming"),
+    onLog: appendLog,
   });
 
   // Auto-scroll handler
@@ -238,6 +242,17 @@ export function LiveLogTerminal({
             <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[9px] font-semibold bg-sky-500/10 border border-sky-500/30 text-sky-400 shrink-0">
               <Loader2 className="w-2.5 h-2.5 animate-spin" />
               RUNNING
+            </span>
+          )}
+
+          {/* Active CLI Run Status Badge */}
+          {runEventState.activeBadge && (
+            <span
+              data-testid="run-event-badge"
+              className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[9px] font-semibold bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 shrink-0"
+            >
+              <Loader2 className="w-2.5 h-2.5 animate-spin" />
+              {runEventState.activeBadge}
             </span>
           )}
 
