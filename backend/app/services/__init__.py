@@ -20,6 +20,7 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "RAGIndexingService": (".rag_service", "RAGIndexingService"),
     "SSE_SUBSCRIBERS": (".event_bus", "SSE_SUBSCRIBERS"),
     "TrackingService": (".tracking_service", "TrackingService"),
+    "WorkflowConflictError": (".workflow_runner", "WorkflowConflictError"),
     "broadcast_sse": (".event_bus", "broadcast_sse"),
     "clear_terminal_logs": (".event_bus", "clear_terminal_logs"),
     "emit_pipeline_step": (".event_bus", "emit_pipeline_step"),
@@ -28,6 +29,7 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "get_job_queue": (".job_queue", "get_job_queue"),
     "get_terminal_logs": (".event_bus", "get_terminal_logs"),
     "is_autopilot_running": (".event_bus", "is_autopilot_running"),
+    "run_workflow": (".workflow_runner", "run_workflow"),
     "set_autopilot_running": (".event_bus", "set_autopilot_running"),
     "set_main_event_loop": (".event_bus", "set_main_event_loop"),
 }
