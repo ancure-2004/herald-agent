@@ -1,4 +1,7 @@
+import os
+
 from sqlalchemy import create_engine, event
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import declarative_base, sessionmaker
 from sqlalchemy.pool import NullPool, StaticPool
 
@@ -7,6 +10,24 @@ from app.core.config import get_settings
 settings = get_settings()
 
 db_url = settings.normalized_database_url
+
+
+def ensure_safe_test_database_url(url: str) -> None:
+    """Fail fast if pytest attempts to use a non-test PostgreSQL database."""
+    if not os.environ.get("PYTEST_CURRENT_TEST"):
+        return
+    parsed = make_url(url)
+    if parsed.drivername.startswith("sqlite"):
+        return
+    if parsed.drivername.startswith(("postgresql", "postgres")):
+        db_name = parsed.database or ""
+        if not db_name.endswith("_test"):
+            raise RuntimeError(
+                f"Refusing to connect to non-test PostgreSQL database {db_name!r} "
+                "while PYTEST_CURRENT_TEST is set. Database name must end with '_test' or use SQLite."
+            )
+
+
 def create_db_engine(db_url: str):
     """Create a configured SQLAlchemy engine for the given database URL."""
     is_sqlite = db_url.startswith("sqlite")
@@ -61,6 +82,7 @@ def create_session_factory(bind_engine):
     return sessionmaker(autocommit=False, autoflush=False, bind=bind_engine)
 
 
+ensure_safe_test_database_url(db_url)
 engine = create_db_engine(db_url)
 SessionLocal = create_session_factory(engine)
 Base = declarative_base()

@@ -17,6 +17,11 @@ def _ensure_backend_on_path() -> None:
 
 def pytest_configure(config: pytest.Config) -> None:
     _ensure_backend_on_path()
+    from app.db.session import ensure_safe_test_database_url
+
+    if "DATABASE_URL" in os.environ:
+        ensure_safe_test_database_url(os.environ["DATABASE_URL"])
+
     from hypothesis import settings as hypothesis_settings
 
     hypothesis_settings.register_profile("fast", max_examples=25)
