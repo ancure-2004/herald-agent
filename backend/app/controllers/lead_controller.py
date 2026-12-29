@@ -40,6 +40,15 @@ class LeadController:
         return LeadService.create_lead(db, payload)
 
     @staticmethod
+    def get_lead_by_id(db: Session, lead_id: int) -> Lead:
+        lead = LeadService.get_lead(db, lead_id)
+        if lead.is_archived:
+            from app.core.exceptions import NotFoundError
+
+            raise NotFoundError("Lead not found.")
+        return lead
+
+    @staticmethod
     def update_lead(db: Session, lead_id: int, payload: LeadUpdate) -> Lead:
         return LeadService.update_lead(db, lead_id, payload)
 

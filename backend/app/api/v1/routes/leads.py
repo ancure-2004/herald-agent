@@ -44,6 +44,11 @@ def create_lead(payload: LeadCreate, db: Session = Depends(get_db)):
     return LeadController.create_lead(db, payload)
 
 
+@router.get("/leads/{lead_id}", response_model=LeadOut)
+def get_lead(lead_id: int, db: Session = Depends(get_db)):
+    return LeadController.get_lead_by_id(db, lead_id)
+
+
 @router.patch("/leads/{lead_id}", response_model=LeadOut)
 def update_lead(lead_id: int, payload: LeadUpdate, db: Session = Depends(get_db)):
     return LeadController.update_lead(db, lead_id, payload)
