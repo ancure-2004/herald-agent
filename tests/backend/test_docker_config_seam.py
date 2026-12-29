@@ -85,12 +85,14 @@ def test_root_env_example_contains_required_keys() -> None:
 
 
 def test_ci_workflow_includes_docker_smoke_job() -> None:
-    ci_file = REPO_ROOT / ".github" / "workflows" / "ci.yml"
-    data = yaml.safe_load(ci_file.read_text(encoding="utf-8"))
+    onboarding_file = REPO_ROOT / ".github" / "workflows" / "onboarding-e2e.yml"
+    data = yaml.safe_load(onboarding_file.read_text(encoding="utf-8"))
     jobs = data.get("jobs", {})
-    assert "docker-smoke" in jobs, "ci.yml must include docker-smoke job"
+    assert "fresh-clone-onboarding" in jobs, (
+        "onboarding-e2e.yml must include fresh-clone-onboarding docker smoke job"
+    )
 
-    job_text = yaml.dump(jobs["docker-smoke"])
+    job_text = yaml.dump(jobs["fresh-clone-onboarding"])
     assert "docker compose up -d" in job_text
     assert "docker compose down" in job_text
     assert "curl" in job_text
