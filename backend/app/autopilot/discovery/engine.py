@@ -7,11 +7,13 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Optional, Protocol, runtime_checkable
 
+from app.autopilot.discovery.localities import Locality
 from app.autopilot.settings import AutopilotSettings, get_autopilot_settings
 from app.autopilot.types import Candidate
 from app.autopilot.utils.hosts import is_allowed_discovery_website
 from app.autopilot.verification.stage1 import Stage1Status, verify_stage1
 from app.autopilot.verification.stage2 import Stage2Status, verify_candidate_stage2
+from app.autopilot.verification.verifier import verify_single_candidate
 from app.llm import LLMClient
 
 
@@ -176,7 +178,7 @@ class DiscoveryEngine:
                     result.stopped_reason = "daily_quota_reached"
                     return result
 
-                self._process_candidate(candidate, result, max_outdated)
+                self._process_candidate(candidate, result, max_outdated, locality=locality)
 
                 if len(result.verified_leads) >= target_count:
                     result.stopped_reason = "target_reached"
@@ -193,6 +195,7 @@ class DiscoveryEngine:
         candidate: Candidate,
         result: DiscoveryRunResult,
         max_outdated: int,
+        locality: str = "",
     ) -> None:
         s1 = verify_stage1(
             candidate,
@@ -214,6 +217,24 @@ class DiscoveryEngine:
             )
             result.rejected_count += 1
             return
+
+        if s1.status != Stage1Status.AMBIGUOUS:
+            loc_obj = Locality(label=locality, city=locality, state="", bbox=(0.0, 0.0, 0.0, 0.0))
+            _verified_cand, drop_info = verify_single_candidate(
+                candidate,
+                loc_obj,
+                set(),
+                set(),
+                search_provider=self.web_search_provider,
+            )
+            if drop_info is not None:
+                self.lead_store.save_rejected(
+                    candidate,
+                    reason=str(drop_info.get("reason", "verification_failed")),
+                    detail=str(drop_info.get("detail", "")),
+                )
+                result.rejected_count += 1
+                return
 
         final_reason = s1.reason
         final_proof = dict(s1.proof)
