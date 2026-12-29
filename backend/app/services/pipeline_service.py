@@ -28,12 +28,13 @@ _STALE_RUN_TIMEOUT_SECONDS = 1200  # 20 min: runs older than this are force-rele
 def _db_check_active_run(db: Session) -> Optional[RunLog]:
     """Return the most recent 'running' RunLog if one exists and is not stale."""
     stale_cutoff = datetime.now(timezone.utc) - timedelta(seconds=_STALE_RUN_TIMEOUT_SECONDS)
-    candidate = (
-        db.query(RunLog)
-        .filter(RunLog.status == "running")
-        .order_by(RunLog.id.desc())
-        .first()
-    )
+    from app.services.workflow_runner import _ACTIVE_WORKFLOW_RUN_ID
+
+    active_wf_id = _ACTIVE_WORKFLOW_RUN_ID.get()
+    q = db.query(RunLog).filter(RunLog.status == "running")
+    if active_wf_id is not None:
+        q = q.filter(RunLog.id != active_wf_id)
+    candidate = q.order_by(RunLog.id.desc()).first()
     if candidate is None:
         return None
     started = candidate.started_at

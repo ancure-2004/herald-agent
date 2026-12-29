@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+from contextvars import ContextVar
 from typing import Any, Callable, Dict, Optional, TypeVar
 
 from sqlalchemy.orm import Session
 
 from app.autopilot.runs.run_events import emit_run_event
 from app.models.ops_entities import RunLog, utcnow
+
+_ACTIVE_WORKFLOW_RUN_ID: ContextVar[Optional[int]] = ContextVar(
+    "active_workflow_run_id", default=None
+)
 
 T = TypeVar("T")
 
@@ -88,6 +93,7 @@ def run_workflow(
         api_url=api_url,
     )
 
+    token = _ACTIVE_WORKFLOW_RUN_ID.set(run.id)
     try:
         result = fn()
     except Exception as exc:
@@ -104,6 +110,8 @@ def run_workflow(
             api_url=api_url,
         )
         raise
+    finally:
+        _ACTIVE_WORKFLOW_RUN_ID.reset(token)
 
     run.status = "completed"
     run.finished_at = utcnow()
