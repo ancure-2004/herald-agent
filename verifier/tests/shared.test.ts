@@ -58,3 +58,44 @@ test("a tracked file already changed before the checks is never put back, so a W
   assert.equal(r.code, 0, r.stdout + r.stderr);
   assert.equal(readFileSync(join(root, "data.txt"), "utf8"), "one\ntwo\nthree\n", "the Worker's change and the check's are both left");
 });
+
+test("runtime-mutated tracked files are restored silently with no dirty-tree warning", () => {
+  const mutateScript = [
+    'echo "1 passed"',
+    'echo "mutated-next" > ../frontend/next-env.d.ts',
+    'echo "mutated-batch" > ../engines/dental-batch-recorder/batch.json',
+    'echo "mutated-run" > ../engines/dental-batch-recorder/batch-pipeline-run.json',
+    "exit 0",
+  ].join(" && ");
+  const files = {
+    "frontend/next-env.d.ts": "orig-next\n",
+    "engines/dental-batch-recorder/batch.json": "orig-batch\n",
+    "engines/dental-batch-recorder/batch-pipeline-run.json": "orig-run\n",
+  };
+  const root = makeFixture({ typecheck: "exit 0", pytest: mutateScript, files });
+  git(root, "init", "-q");
+  git(root, "add", "-A");
+  git(root, "commit", "-q", "-m", "fixture");
+  const r = runVerify(root);
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.doesNotMatch(r.stdout, /warning: checks changed tracked files/);
+  for (const [rel, expected] of Object.entries(files)) {
+    assert.equal(readFileSync(join(root, rel), "utf8"), expected, `${rel} restored to original content`);
+  }
+});
+
+test("a pre-edited runtime-mutated file restores the pre-check user content, not HEAD", () => {
+  const root = makeFixture({
+    typecheck: "exit 0",
+    pytest: 'echo "1 passed" && echo "check-mutation" > ../frontend/next-env.d.ts && exit 0',
+    files: { "frontend/next-env.d.ts": "committed\n" },
+  });
+  git(root, "init", "-q");
+  git(root, "add", "-A");
+  git(root, "commit", "-q", "-m", "fixture");
+  writeFileSync(join(root, "frontend/next-env.d.ts"), "user-edit\n");
+  const r = runVerify(root);
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.doesNotMatch(r.stdout, /warning: checks changed tracked files/);
+  assert.equal(readFileSync(join(root, "frontend/next-env.d.ts"), "utf8"), "user-edit\n");
+});
