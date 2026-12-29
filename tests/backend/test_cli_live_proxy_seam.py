@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import urllib.error
+from email.message import Message
 from io import BytesIO
 from typing import Any, Dict
 from unittest.mock import patch
@@ -96,7 +97,7 @@ def test_reachable_server_409_raises_conflict_and_does_not_fall_back():
             url=req.full_url,
             code=409,
             msg="Conflict",
-            hdrs={},  # type: ignore[arg-type]
+            hdrs=Message(),
             fp=BytesIO(body),
         )
 
