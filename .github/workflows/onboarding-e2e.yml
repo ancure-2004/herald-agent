@@ -1,6 +1,8 @@
 name: Onboarding E2E & Website Parity
 
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
   schedule:
