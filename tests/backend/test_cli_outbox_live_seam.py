@@ -6,9 +6,11 @@ import json
 from typing import Any
 
 import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
 from app import cli
-from app.db.session import Base, SessionLocal, engine
+from app.db.session import Base
 from app.models.entities import Hustle, Lead, OutboxItem, Stage
 from app.outbox import OutboundMessage, TransportNotConfiguredError
 
@@ -24,16 +26,17 @@ class _FakeTransport:
 
 
 @pytest.fixture()
-def seeded_outbox(tmp_path):
-    Base.metadata.create_all(bind=engine)
-    db = SessionLocal()
-    try:
-        db.query(OutboxItem).delete()
-        db.query(Lead).delete()
-        db.query(Stage).delete()
-        db.query(Hustle).delete()
-        db.commit()
+def seeded_outbox(tmp_path, monkeypatch):
+    db_path = tmp_path / "outbox_live_seam.db"
+    tmp_engine = create_engine(f"sqlite:///{db_path}", connect_args={"check_same_thread": False})
+    tmp_session_factory = sessionmaker(autocommit=False, autoflush=False, bind=tmp_engine)
+    Base.metadata.create_all(bind=tmp_engine)
 
+    monkeypatch.setattr(cli, "engine", tmp_engine)
+    monkeypatch.setattr(cli, "SessionLocal", tmp_session_factory)
+
+    db = tmp_session_factory()
+    try:
         hustle = Hustle(name="Plumbing", slug="plumbing-live-seam")
         db.add(hustle)
         db.flush()
@@ -79,9 +82,10 @@ def seeded_outbox(tmp_path):
         )
         db.add_all([ok_item, dnc_item])
         db.commit()
-        return ok_item.id, dnc_item.id
+        yield tmp_session_factory, ok_item.id, dnc_item.id
     finally:
         db.close()
+        tmp_engine.dispose()
 
 
 def _parse_stdout(capsys) -> dict[str, Any]:
@@ -118,7 +122,7 @@ def test_outbox_send_defaults_to_dry_mode_without_calling_transport(
 def test_outbox_send_live_dispatches_approved_and_skips_dnc(
     seeded_outbox, monkeypatch, capsys
 ) -> None:
-    ok_id, dnc_id = seeded_outbox
+    tmp_session_factory, ok_id, dnc_id = seeded_outbox
     fake = _FakeTransport("whatsapp")
     events: list[dict[str, Any]] = []
     monkeypatch.setattr(cli, "resolve_transport", lambda channel: fake)
@@ -140,7 +144,7 @@ def test_outbox_send_live_dispatches_approved_and_skips_dnc(
     assert sent_recipient == "+15550001111"
     assert "Good Plumber" in sent_msg.body
 
-    db = SessionLocal()
+    db = tmp_session_factory()
     try:
         ok_item = db.query(OutboxItem).filter(OutboxItem.id == ok_id).one()
         dnc_item = db.query(OutboxItem).filter(OutboxItem.id == dnc_id).one()
